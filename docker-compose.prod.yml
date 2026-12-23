@@ -1,0 +1,13 @@
+# Production override: disables demo seeding and avoids publishing DB/Redis ports.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  backend:
+    environment:
+      APP_SEED_ENABLED: "false"
+      JWT_SECRET: ${JWT_SECRET:?Set a strong JWT_SECRET in .env or environment}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10

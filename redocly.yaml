@@ -1,0 +1,7 @@
+apis:
+  civrs:
+    root: contracts/openapi/openapi.yaml
+rules:
+  operation-4xx-response: off
+  tag-description: off
+  info-license: off

@@ -1,0 +1,408 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="4203" viewBox="0 0 1800 4203" role="img" aria-labelledby="svgTitle svgDesc">
+<title id="svgTitle">01 · 四人交付物、数据所有权与完成定义</title>
+<desc id="svgDesc">详细列出 A、B、C、D 的代码模块、数据表、文档、测试产物、职责边界、备份关系与统一完成定义。</desc>
+<defs>
+<marker id="m-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1D4ED8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="m-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#0F766E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="m-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#B45309" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="m-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#B91C1C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect x="0" y="0" width="1800" height="4203" fill="#F4F7FB"/>
+<g transform="translate(56,44)">
+<g transform="translate(0.0,0.0)">
+<rect x="0" y="0" width="1688" height="214.0" rx="22" fill="#0F172A"/>
+<text x="34" y="56" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" font-weight="700" fill="#93C5FD">CIVRS · CAMPUS INTERACTIVE VENUE RESERVATION SYSTEM</text>
+<text x="34" y="112" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="40" font-weight="700" fill="#FFFFFF">01 · 四人交付物、数据所有权与完成定义</text>
+<text x="34" y="150" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="21" fill="#CBD5E1">把“我负责某部分”改写为可清点、可验收、唯一合并人的交付清单；主责与备份分离</text>
+<rect x="1459.0" y="34" width="195.0" height="36" rx="18" fill="#CCFBF1"/>
+<text x="1556.5" y="58" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F766E">CODEOWNERS 强制</text>
+<rect x="1292.0" y="34" width="157.0" height="36" rx="18" fill="#DBEAFE"/>
+<text x="1370.5" y="58" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#1E3A8A">4 位主责 Owner</text>
+</g>
+<rect x="0" y="258" width="42" height="34" rx="9" fill="#1D4ED8"/>
+<text x="21" y="282" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">01</text>
+<text x="56" y="284" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="28" font-weight="700" fill="#0F172A">四人详细交付清单</text>
+<text x="1259.0" y="283" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">任何产物只设一个最终合并人，跨边界改动走 PR 评审</text>
+<line x1="0" y1="302" x2="1688" y2="302" stroke="#94A3B8" stroke-width="1.2"/>
+<g transform="translate(0.0,320.0)">
+<rect x="0" y="0" width="832.0" height="883.0" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 814.0 Q 832.0 0 832.0 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#1D4ED8"/>
+<text x="24" y="51" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">A · 后端核心（core）</text>
+<rect x="690.0" y="28" width="118.0" height="32" rx="16" fill="#EFF6FF" stroke="#BFDBFE"/><text x="749.0" y="49" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" font-weight="700" fill="#1E3A8A">主责 Owner</text>
+<text x="24" y="90" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">定位：认证授权、场地时段、预约状态机与数据一致性唯一权威</text>
+<line x1="24" y1="100" x2="808.0" y2="100" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24" y="111" width="5" height="22" rx="2.5" fill="#1D4ED8"/>
+<text x="38" y="131.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#0F172A">代码模块（backend/modules/core/**）</text>
+<text x="44" y="169.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">iam / security：注册、登录、JWT 签发与校验、RBAC、账号状态检查、登录限流接入</text>
+<circle cx="31" cy="162.9" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="201.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">venue：场地 CRUD（不物理删除）、venue_manager 负责人范围、状态</text>
+<text x="44" y="227.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">OPEN/MAINTENANCE/CLOSED</text>
+<circle cx="31" cy="195.0" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="259.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">slot：具体日期时段行 time_slot、批量生成、容量/重叠校验、时段关闭规则</text>
+<circle cx="31" cy="253.2" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="291.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">reservation：创建（原子扣减）、我的预约、详情、取消、审核通过/拒绝/强制取消、</text>
+<text x="44" y="317.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">approval_log、每 30s 超时收口任务</text>
+<circle cx="31" cy="285.3" r="4.2" fill="#1D4ED8"/>
+<rect x="24" y="332.59999999999997" width="5" height="22" rx="2.5" fill="#1D4ED8"/>
+<text x="38" y="352.59999999999997" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#0F172A">数据库与契约产物</text>
+<text x="44" y="390.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">Flyway 管理核心表：user_account、user_role、venue、venue_manager、time_slot、</text>
+<text x="44" y="416.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">reservation、approval_log</text>
+<circle cx="31" cy="384.5" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="448.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">创建 2 个只读统计视图供 B 报表查询：v_reservation_stats、v_venue_stats</text>
+<circle cx="31" cy="442.7" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="480.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">OpenAPI：shared.yaml（组织四方评审）、core-user.yaml、core-admin.yaml，含完整示例</text>
+<text x="44" y="507.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">和错误码</text>
+<circle cx="31" cy="474.8" r="4.2" fill="#1D4ED8"/>
+<rect x="24" y="522.1" width="5" height="22" rx="2.5" fill="#1D4ED8"/>
+<text x="38" y="542.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#0F172A">对 B 的内部交付与测试</text>
+<text x="44" y="580.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">Java 接口：ReservationQueryFacade、VenueAccessFacade、</text>
+<text x="44" y="606.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">ReservationCommandFacade</text>
+<circle cx="31" cy="574.0" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="638.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">领域事件：Approved / Rejected / Cancelled / Expired / CheckedIn（带 EventMeta）</text>
+<circle cx="31" cy="632.2" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="670.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">测试：并发 100 线程抢容量 20 不超卖；同幂等键并发只建一单；取消/拒绝释放名额；越权/版</text>
+<text x="44" y="696.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">本冲突测试</text>
+<circle cx="31" cy="664.3" r="4.2" fill="#1D4ED8"/>
+<rect x="24" y="708.6000000000001" width="784.0" height="76.3" rx="10" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+<rect x="24" y="708.6000000000001" width="5" height="76.3" rx="2.5" fill="#B45309"/>
+<text x="48" y="739.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">边界：不直接读写 review、notification、announcement、checkin_record、file_object；不要</text>
+<text x="48" y="763.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">求前端传 venueId 来建评价。</text>
+<rect x="24" y="796.8800000000001" width="784.0" height="52.1" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+<rect x="24" y="796.8800000000001" width="5" height="52.1" rx="2.5" fill="#1D4ED8"/>
+<text x="48" y="827.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">备份机制：B 为 A 的代码备份评审人，紧急情况下按 Facade 契约修复核心缺陷。</text>
+</g>
+<g transform="translate(856.0,320.0)">
+<rect x="0" y="0" width="832.0" height="967.3" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 814.0 Q 832.0 0 832.0 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#1D4ED8"/>
+<text x="24" y="51" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">B · 后端扩展与运维（ext）</text>
+<rect x="690.0" y="28" width="118.0" height="32" rx="16" fill="#EFF6FF" stroke="#BFDBFE"/><text x="749.0" y="49" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" font-weight="700" fill="#1E3A8A">主责 Owner</text>
+<text x="24" y="90" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">定位：评价互动、个人通知、公告、签到编排、统计、文件与部署底座</text>
+<line x1="24" y1="100" x2="808.0" y2="100" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24" y="111" width="5" height="22" rx="2.5" fill="#1D4ED8"/>
+<text x="38" y="131.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#0F172A">扩展代码模块（backend/modules/ext/**）</text>
+<text x="44" y="169.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">review：提交（校验本人 COMPLETED、一预约一评）、公开列表（仅 PUBLISHED）、我的评</text>
+<text x="44" y="195.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">价、管理端隐藏/恢复与评分汇总</text>
+<circle cx="31" cy="162.9" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="227.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">notification：事务后事件消费、幂等落库、我的通知、未读数、单条/全部已读；</text>
+<text x="44" y="253.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">announcement：全局公告 CRUD 与用户端有效公告</text>
+<circle cx="31" cy="221.1" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="285.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">checkin：签到卡信息生成视图、preview 聚合校验、confirm 编排（同事务调用</text>
+<text x="44" y="311.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">A.markCheckedIn 并写 checkin_record）</text>
+<circle cx="31" cy="279.3" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="343.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">stats：只查核心统计视图，按 bookingDate 和场管范围输出卡片/趋势/Top10；file：图片上</text>
+<text x="44" y="369.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">传、元数据与公开内容流</text>
+<circle cx="31" cy="337.5" r="4.2" fill="#1D4ED8"/>
+<rect x="24" y="384.79999999999995" width="5" height="22" rx="2.5" fill="#1D4ED8"/>
+<text x="38" y="404.79999999999995" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#0F172A">运维与平台交付</text>
+<text x="44" y="442.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">扩展表 Flyway：review、notification、announcement、checkin_record、file_object（本</text>
+<text x="44" y="468.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">人写、A 审版本冲突）</text>
+<circle cx="31" cy="436.7" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="501.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">contracts/openapi/ext.yaml；Dockerfile（后端与前端）、docker-compose.yml、Nginx</text>
+<text x="44" y="527.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">配置、.env.example（无真实密钥）</text>
+<circle cx="31" cy="494.9" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="559.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">GitHub/GitLab CI：后端测试、前端 typecheck/lint/test/build、OpenAPI diff、</text>
+<text x="44" y="585.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">schema.d.ts 重生成 diff 门禁</text>
+<circle cx="31" cy="553.1" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="617.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">日志规范（MDC traceId 贯穿响应与日志）、健康检查 /api/v1/health、部署手册与回滚手册</text>
+<circle cx="31" cy="611.3" r="4.2" fill="#1D4ED8"/>
+<rect x="24" y="632.5" width="5" height="22" rx="2.5" fill="#1D4ED8"/>
+<text x="38" y="652.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#0F172A">测试交付</text>
+<text x="44" y="690.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">事件重复消费不产生重复通知；自取消不通知本人；uk(reservation_id) 防重复签到与重复评价</text>
+<circle cx="31" cy="684.4" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="722.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">场管只能操作负责场地（签到、评价审核、统计、预约范围）；非公开图片不存在的负向测试</text>
+<circle cx="31" cy="716.5" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="754.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">在干净无数据机器执行 docker compose up -d 后自动迁移并通过冒烟脚本；重启后数据与上</text>
+<text x="44" y="780.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">传文件保留</text>
+<circle cx="31" cy="748.6" r="4.2" fill="#1D4ED8"/>
+<rect x="24" y="792.9000000000001" width="784.0" height="76.3" rx="10" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+<rect x="24" y="792.9000000000001" width="5" height="76.3" rx="2.5" fill="#B45309"/>
+<text x="48" y="823.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">边界：不直接 UPDATE time_slot/reservation；签到外层事务在 B，但状态迁移逻辑只由 A 执行；</text>
+<text x="48" y="848.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">Redis 只做限流与任务锁。</text>
+<rect x="24" y="881.1800000000001" width="784.0" height="52.1" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+<rect x="24" y="881.1800000000001" width="5" height="52.1" rx="2.5" fill="#1D4ED8"/>
+<text x="48" y="912.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">备份机制：A 为 B 的后端代码备份；核心运维配置双人至少各演练过一次完整部署。</text>
+</g>
+<g transform="translate(0.0,1311.3)">
+<rect x="0" y="0" width="832.0" height="901.2" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 814.0 Q 832.0 0 832.0 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#0F766E"/>
+<text x="24" y="51" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">C · 前端用户端（portal）</text>
+<rect x="690.0" y="28" width="118.0" height="32" rx="16" fill="#EFF6FF" stroke="#BFDBFE"/><text x="749.0" y="49" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" font-weight="700" fill="#1E3A8A">主责 Owner</text>
+<text x="24" y="90" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">定位：面向学生/教师/普通用户的完整预约与互动体验</text>
+<line x1="24" y1="100" x2="808.0" y2="100" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24" y="111" width="5" height="22" rx="2.5" fill="#0F766E"/>
+<text x="38" y="131.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#0F172A">页面与交互交付（web/src/modules/portal/**）</text>
+<text x="44" y="169.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">Auth：Login.vue、Register.vue（表单校验、登录失败原地提示、redirect 安全回跳）</text>
+<circle cx="31" cy="162.9" r="4.2" fill="#0F766E"/>
+<text x="44" y="201.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">Venue：VenueList.vue（keyword/type/分页）、VenueDetail.vue（图片预览、开放规则、</text>
+<text x="44" y="227.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">日期选择、时段状态、公开评价列表与评分）</text>
+<circle cx="31" cy="195.0" r="4.2" fill="#0F766E"/>
+<text x="44" y="259.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">Reservation：提交确认弹窗（防抖+幂等键）、MyReservations.vue（status 筛选/分页）、</text>
+<text x="44" y="285.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">ReservationDetail.vue（取消、version 冲突刷新）</text>
+<circle cx="31" cy="253.2" r="4.2" fill="#0F766E"/>
+<text x="44" y="317.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">Engagement：CheckinTicketCard（二维码本地渲染+有效窗口）、评价表单（星级+内容+匿</text>
+<text x="44" y="343.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">名）、Notifications.vue（个人通知已读/跳转 + 公告页签）</text>
+<circle cx="31" cy="311.4" r="4.2" fill="#0F766E"/>
+<rect x="24" y="358.7" width="5" height="22" rx="2.5" fill="#0F766E"/>
+<text x="38" y="378.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#0F172A">前端代码边界与契约</text>
+<text x="44" y="416.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">模块内私有 API 函数：只调 @/shared 的 http 与生成 Schema 类型，不手写 Axios 拦截器、</text>
+<text x="44" y="442.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">不硬编码 localhost</text>
+<circle cx="31" cy="410.6" r="4.2" fill="#0F766E"/>
+<text x="44" y="474.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">导出 portalRoutes（通过 modules/portal/index.ts），向 D 提公共组件/路由 meta 需求 PR</text>
+<circle cx="31" cy="468.8" r="4.2" fill="#0F766E"/>
+<text x="44" y="507.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">通知铃铛在 C 的 UserLayout：登录/聚焦即查，页面可见每 30s 轮询未读数且静默失败；跳转</text>
+<text x="44" y="533.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">/reservations/{bizId}</text>
+<circle cx="31" cy="500.9" r="4.2" fill="#0F766E"/>
+<rect x="24" y="548.2" width="5" height="22" rx="2.5" fill="#0F766E"/>
+<text x="38" y="568.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#0F172A">测试交付</text>
+<text x="44" y="606.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">Vitest/组件测试与 MSW：成功、空列表、接口报错、401、403、404、SLOT_FULL、</text>
+<text x="44" y="632.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">VERSION_CONFLICT、弱网超时重试沿用同键</text>
+<circle cx="31" cy="600.1" r="4.2" fill="#0F766E"/>
+<text x="44" y="664.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">编写 e2e/portal/auth-booking.spec.ts 与 cancel-checkin-review.spec.ts 场景及测试数据说</text>
+<text x="44" y="690.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">明，以 PR 交 D 集成</text>
+<circle cx="31" cy="658.3" r="4.2" fill="#0F766E"/>
+<rect x="24" y="702.6000000000001" width="784.0" height="76.3" rx="10" fill="#EEF3F8" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24" y="702.6000000000001" width="5" height="76.3" rx="2.5" fill="#475569"/>
+<text x="48" y="733.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">边界：不修改 src/shared、router/index.ts、modules/admin 或手改 schema.d.ts；不在</text>
+<text x="48" y="757.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">localStorage 另存用户角色对象。</text>
+<rect x="24" y="790.8800000000001" width="784.0" height="76.3" rx="10" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+<rect x="24" y="790.8800000000001" width="5" height="76.3" rx="2.5" fill="#0F766E"/>
+<text x="48" y="821.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">备份机制：D 了解用户端主流程和构建方式，可备份处理阻塞发布的紧急前端问题（合并仍需知会 C</text>
+<text x="48" y="846.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">）。</text>
+</g>
+<g transform="translate(856.0,1311.3)">
+<rect x="0" y="0" width="832.0" height="993.4" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 814.0 Q 832.0 0 832.0 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#0F766E"/>
+<text x="24" y="51" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">D · 前端管理端与共享基座（admin + shared）</text>
+<rect x="690.0" y="28" width="118.0" height="32" rx="16" fill="#EFF6FF" stroke="#BFDBFE"/><text x="749.0" y="49" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" font-weight="700" fill="#1E3A8A">主责 Owner</text>
+<text x="24" y="90" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">定位：管理端业务界面 + 全项目唯一前端公共基础设施收口人</text>
+<line x1="24" y1="100" x2="808.0" y2="100" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24" y="111" width="5" height="22" rx="2.5" fill="#0F766E"/>
+<text x="38" y="131.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#0F172A">管理端页面（web/src/modules/admin/**）</text>
+<text x="44" y="169.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">Dashboard：指标卡、每日预约/完成趋势折线图、场地预约 Top10 横向柱状图（ECharts）</text>
+<circle cx="31" cy="162.9" r="4.2" fill="#0F766E"/>
+<text x="44" y="201.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">Venue &amp; Slot：场地列表/编辑/负责人分配/图片上传；按场地与日期范围查询时段、批量生成</text>
+<text x="44" y="227.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">、改容量、开关时段</text>
+<circle cx="31" cy="195.0" r="4.2" fill="#0F766E"/>
+<text x="44" y="259.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">Workflow：预约审核列表与详情（同意/驳回原因/强制取消/审批日志）、用户列表/启禁用/角</text>
+<text x="44" y="285.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">色分配（仅系管入口）</text>
+<circle cx="31" cy="253.2" r="4.2" fill="#0F766E"/>
+<text x="44" y="317.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">Operation：签到扫码或手工输入 reservationId→预览→二次确认；评价隐藏/恢复；公告草稿</text>
+<text x="44" y="343.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">/发布/下线/编辑；导出 portal/admin 路由</text>
+<circle cx="31" cy="311.4" r="4.2" fill="#0F766E"/>
+<rect x="24" y="358.7" width="5" height="22" rx="2.5" fill="#0F766E"/>
+<text x="38" y="378.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#0F172A">共享基座（web/src/shared/**，D 唯一合并）</text>
+<text x="44" y="416.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">http.ts：Axios 实例、Bearer 注入、解包 data、401 跳登录（排除登录注册接口）、结构化</text>
+<text x="44" y="442.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">ApiError、ElMessage 去重控制</text>
+<circle cx="31" cy="410.6" r="4.2" fill="#0F766E"/>
+<text x="44" y="474.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">stores/auth.ts：token、CurrentUser、login/logout/fetchMe/hasAnyRole；localStorage</text>
+<text x="44" y="501.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">仅存 civrs.token</text>
+<circle cx="31" cy="468.8" r="4.2" fill="#0F766E"/>
+<text x="44" y="533.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">router-meta 类型与守卫、theme/Element Plus CSS 变量、状态字典与 StatusTag、</text>
+<text x="44" y="559.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">PageContainer、EmptyState、ImagePreview、confirmAction</text>
+<circle cx="31" cy="527.0" r="4.2" fill="#0F766E"/>
+<text x="44" y="591.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">从 contracts 生成 src/shared/api/schema.d.ts（脚本自动生成，禁止手改）；汇总</text>
+<text x="44" y="617.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">portalRoutes + adminRoutes 到 router/index.ts</text>
+<circle cx="31" cy="585.2" r="4.2" fill="#0F766E"/>
+<rect x="24" y="632.5000000000001" width="5" height="22" rx="2.5" fill="#0F766E"/>
+<text x="38" y="652.5000000000001" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#0F172A">规范与集成测试交付</text>
+<text x="44" y="690.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">UI/交互规范文档：色板、字号间距、状态标签颜色文案、表单错误提示位置、空态与确认弹窗</text>
+<text x="44" y="716.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">规范</text>
+<circle cx="31" cy="684.4" r="4.2" fill="#0F766E"/>
+<text x="44" y="748.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">ESLint 边界规则（禁深层 import @/shared/* 或跨模块私有文件）；Playwright 配置、多角</text>
+<text x="44" y="774.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">色 storageState fixture 与权限矩阵测试</text>
+<circle cx="31" cy="742.6" r="4.2" fill="#0F766E"/>
+<text x="44" y="806.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#0F172A">统筹管理端 E2E，将 C 的 e2e/portal 用例纳入 CI 冒烟集合并维护测试数据重置脚本</text>
+<circle cx="31" cy="800.8" r="4.2" fill="#0F766E"/>
+<rect x="24" y="819.0000000000002" width="784.0" height="76.3" rx="10" fill="#EEF3F8" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24" y="819.0000000000002" width="5" height="76.3" rx="2.5" fill="#475569"/>
+<text x="48" y="850.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">边界：不在未通知 C 的情况下改变 shared 导出签名或路由守卫语义；改 admin 页面需保证只调</text>
+<text x="48" y="874.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">OpenAPI 契约内接口。</text>
+<rect x="24" y="907.2800000000002" width="784.0" height="52.1" rx="10" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+<rect x="24" y="907.2800000000002" width="5" height="52.1" rx="2.5" fill="#0F766E"/>
+<text x="48" y="938.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">备份机制：C 可在熟悉页面后紧急修改 admin 私有页面（D 评审）；shared 层始终由 D 终审。</text>
+</g>
+<rect x="0" y="2342.7400000000002" width="42" height="34" rx="9" fill="#1D4ED8"/>
+<text x="21" y="2366.7400000000002" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">02</text>
+<text x="56" y="2368.7400000000002" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="28" font-weight="700" fill="#0F172A">数据库表写权限与仓库目录边界</text>
+<text x="1190.0" y="2367.7400000000002" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">写表权限属于模块 Owner，前端目录合并权属于 Code Owner</text>
+<line x1="0" y1="2386.7400000000002" x2="1688" y2="2386.7400000000002" stroke="#94A3B8" stroke-width="1.2"/>
+<g transform="translate(0.0,2404.7)">
+<rect x="0" y="0" width="1688" height="521.3" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 1670 Q 1688 0 1688 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#1D4ED8"/>
+<text x="24" y="46" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">数据库表、Flyway 与只读视图所有权</text>
+
+<text x="24" y="85" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">同库不同权：Mapper 不跨模块注入，Flyway 文件合入后永不修改</text>
+<line x1="24" y1="95" x2="1664" y2="95" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24.00" y="103.0" width="227.23" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="129.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">范围</text>
+<rect x="251.23" y="103.0" width="424.82" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="262.23" y="129.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">对象清单</text>
+<rect x="676.05" y="103.0" width="523.61" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="687.05" y="129.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">写权限 / 读规则</text>
+<rect x="1199.66" y="103.0" width="464.34" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1210.66" y="129.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">迁移与变更规则</text>
+<rect x="24" y="151.0" width="1640.00" height="66.2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="177.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">A 核心物理表</text>
+<line x1="251.23" y1="151.0" x2="251.23" y2="217.2" stroke="#CBD5E1" stroke-width="1"/>
+<text x="262.23" y="177.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">user_account, user_role, venue, venue_manager,</text>
+<text x="262.23" y="200.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">time_slot, reservation, approval_log</text>
+<line x1="676.05" y1="151.0" x2="676.05" y2="217.2" stroke="#CBD5E1" stroke-width="1"/>
+<text x="687.05" y="177.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">仅 A 的 core Service/Mapper 写入；B 禁止注入 A 的 Mapper</text>
+<text x="687.05" y="200.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">或执行 INSERT/UPDATE/DELETE</text>
+<line x1="1199.66" y1="151.0" x2="1199.66" y2="217.2" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1210.66" y="177.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">B 需要新字段先提契约 PR，由 A 修改表与 Facade；已合</text>
+<text x="1210.66" y="200.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">入脚本不可改</text>
+<rect x="24" y="217.2" width="1640.00" height="66.2" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="243.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">B 扩展物理表</text>
+<line x1="251.23" y1="217.2" x2="251.23" y2="283.5" stroke="#CBD5E1" stroke-width="1"/>
+<text x="262.23" y="243.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">review, notification, announcement,</text>
+<text x="262.23" y="266.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">checkin_record, file_object</text>
+<line x1="676.05" y1="217.2" x2="676.05" y2="283.5" stroke="#CBD5E1" stroke-width="1"/>
+<text x="687.05" y="243.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">仅 B 的 ext Service/Mapper 写入；A 通过 ReviewQueryFacade</text>
+<text x="687.05" y="266.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">获取评分/已评状态，不直查直改</text>
+<line x1="1199.66" y1="217.2" x2="1199.66" y2="283.5" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1210.66" y="243.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">B 编写迁移脚本，A 负责审核版本号冲突与索引合理性；通</text>
+<text x="1210.66" y="266.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">知去重键与预约唯一键不可省</text>
+<rect x="24" y="283.5" width="1640.00" height="89.4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="309.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">只读统计视图</text>
+<line x1="251.23" y1="283.5" x2="251.23" y2="372.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="262.23" y="309.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">v_reservation_stats（预约 ID/场地/用户/使用日/状</text>
+<text x="262.23" y="332.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">态/人数）、v_venue_stats（场地 ID/名称/类型/状态</text>
+<text x="262.23" y="355.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">）</text>
+<line x1="676.05" y1="283.5" x2="676.05" y2="372.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="687.05" y="309.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">A 随 Flyway 建视图并维护口径；B 的 reporting Mapper 仅</text>
+<text x="687.05" y="332.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">SELECT 视图，不据此回写业务表</text>
+<line x1="1199.66" y1="283.5" x2="1199.66" y2="372.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1210.66" y="309.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">视图字段语义变更属于破坏性契约变更，须 D 同步确认统</text>
+<text x="1210.66" y="332.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">计图表</text>
+<rect x="24" y="372.8" width="1640.00" height="112.5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="399.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">生成列与唯一索引</text>
+<line x1="251.23" y1="372.8" x2="251.23" y2="485.3" stroke="#CBD5E1" stroke-width="1"/>
+<text x="262.23" y="399.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">time_slot 条件更新；reservation 上</text>
+<text x="262.23" y="422.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">active_user_slot 生成列唯一键、(user_id,</text>
+<text x="262.23" y="445.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">idempotency_key) 唯一键；</text>
+<text x="262.23" y="468.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">review/checkin_record 的 uk(reservation_id)</text>
+<line x1="676.05" y1="372.8" x2="676.05" y2="485.3" stroke="#CBD5E1" stroke-width="1"/>
+<text x="687.05" y="399.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">数据库约束是并发正确性的最后兜底；捕获</text>
+<text x="687.05" y="422.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">DuplicateKeyException 后按场景翻译为稳定的 409 code</text>
+<line x1="1199.66" y1="372.8" x2="1199.66" y2="485.3" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1210.66" y="399.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">禁止只用 Redis 分布式锁保证名额或防重；服务重启和锁</text>
+<text x="1210.66" y="422.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">超时时数据库约束仍成立</text>
+</g>
+<g transform="translate(0.0,2948.1)">
+<rect x="0" y="0" width="1688" height="655.0" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 1670 Q 1688 0 1688 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#0F766E"/>
+<text x="24" y="46" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">Monorepo 目录与 CODEOWNERS 合并矩阵</text>
+
+<text x="24" y="85" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">单仓结构：contracts/ · backend/ · web/ · deploy/</text>
+<line x1="24" y1="95" x2="1664" y2="95" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24.00" y="103.0" width="513.73" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="129.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">目录路径</text>
+<rect x="537.73" y="103.0" width="316.14" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="548.73" y="129.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">唯一合并人</text>
+<rect x="853.88" y="103.0" width="810.12" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="864.88" y="129.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">其他成员权限与约束</text>
+<rect x="24" y="151.0" width="1640.00" height="52.0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="177.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">contracts/openapi/shared.yaml 与 common 组件 schema</text>
+<line x1="537.73" y1="151.0" x2="537.73" y2="203.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="548.73" y="177.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">A（提案人）+ C/D/B（按影响审批）</text>
+<line x1="853.88" y1="151.0" x2="853.88" y2="203.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="864.88" y="177.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">错误码、分页、公共枚举变更必须四方知情；删除字段或改枚举值属于破坏性变更</text>
+<rect x="24" y="203.0" width="1640.00" height="52.0" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="229.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">contracts/openapi/core-user.yaml、core-admin.yaml</text>
+<line x1="537.73" y1="203.0" x2="537.73" y2="255.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="548.73" y="229.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">A</text>
+<line x1="853.88" y1="203.0" x2="853.88" y2="255.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="864.88" y="229.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">C 或 D 必须作为消费方 Reviewer Approve 后才能合并；B 改 ext.yaml 同理须 C/D 审</text>
+<rect x="24" y="255.0" width="1640.00" height="52.0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="281.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">backend/modules/core/**、common/**、security/**</text>
+<line x1="537.73" y1="255.0" x2="537.73" y2="307.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="548.73" y="281.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">A</text>
+<line x1="853.88" y1="255.0" x2="853.88" y2="307.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="864.88" y="281.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">B 可提 PR；common/security 变更 B 必须 Review；禁止加入模块专属业务代码到 common</text>
+<rect x="24" y="307.0" width="1640.00" height="52.0" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="333.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">backend/modules/ext/**</text>
+<line x1="537.73" y1="307.0" x2="537.73" y2="359.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="548.73" y="333.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">B</text>
+<line x1="853.88" y1="307.0" x2="853.88" y2="359.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="864.88" y="333.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">A 可提 PR；不得通过新建跨模块 Mapper 绕开 A 的 Facade</text>
+<rect x="24" y="359.0" width="1640.00" height="52.0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="385.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">backend/src/main/resources/db/migration/**</text>
+<line x1="537.73" y1="359.0" x2="537.73" y2="411.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="548.73" y="385.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">A（最终版本审查）</text>
+<line x1="853.88" y1="359.0" x2="853.88" y2="411.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="864.88" y="385.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">各表写 Owner 编写本模块迁移；使用 VYYYYMMDD_NNN__desc.sql 时间戳版本降低撞号概率</text>
+<rect x="24" y="411.0" width="1640.00" height="52.0" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="437.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">web/src/shared/**、web/src/router/index.ts</text>
+<line x1="537.73" y1="411.0" x2="537.73" y2="463.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="548.73" y="437.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">D</text>
+<line x1="853.88" y1="411.0" x2="853.88" y2="463.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="864.88" y="437.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">C 可提交 PR；若改变 http/auth store/路由守卫对外语义，必须同时邀请 C Approve</text>
+<rect x="24" y="463.0" width="1640.00" height="52.0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="489.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">web/src/modules/portal/**</text>
+<line x1="537.73" y1="463.0" x2="537.73" y2="515.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="548.73" y="489.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">C</text>
+<line x1="853.88" y1="463.0" x2="853.88" y2="515.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="864.88" y="489.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">D 不直接改内部组件；跨目录仅允许导入 portal/index.ts 导出的 portalRoutes</text>
+<rect x="24" y="515.0" width="1640.00" height="52.0" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="541.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">web/src/modules/admin/**</text>
+<line x1="537.73" y1="515.0" x2="537.73" y2="567.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="548.73" y="541.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">D</text>
+<line x1="853.88" y1="515.0" x2="853.88" y2="567.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="864.88" y="541.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">C 不直接改；e2e/ 根配置归 D，e2e/portal/** 测试用例文件由 C 编写、提 PR 给 D 合并</text>
+<rect x="24" y="567.0" width="1640.00" height="52.0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="593.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">deploy/**（Compose、Nginx、脚本、CI 环境）</text>
+<line x1="537.73" y1="567.0" x2="537.73" y2="619.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="548.73" y="593.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">B</text>
+<line x1="853.88" y1="567.0" x2="853.88" y2="619.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="864.88" y="593.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">D 对前端构建参数与 Nginx SPA 回退有评审权；A 对后端环境变量与健康检查有评审权</text>
+</g>
+<rect x="0" y="3639.0600000000004" width="42" height="34" rx="9" fill="#1D4ED8"/>
+<text x="21" y="3663.0600000000004" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">03</text>
+<text x="56" y="3665.0600000000004" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="28" font-weight="700" fill="#0F172A">统一完成定义（Definition of Done）</text>
+<text x="1259.0" y="3664.0600000000004" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">未满足以下六项中的任意一项，任务不得标记为 Done</text>
+<line x1="0" y1="3683.0600000000004" x2="1688" y2="3683.0600000000004" stroke="#94A3B8" stroke-width="1.2"/>
+<g transform="translate(0.0,3701.1)">
+<rect x="0" y="0" width="832.0" height="323.9" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 814.0 Q 832.0 0 832.0 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#1D4ED8"/>
+<text x="24" y="51" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">后端接口 DoD（A / B 通用）</text>
+
+<line x1="24" y1="73" x2="808.0" y2="73" stroke="#CBD5E1" stroke-width="1"/>
+<text x="44" y="100.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">OpenAPI YAML 已更新：参数约束、完整示例响应、全部非 2xx 错误码、权限要求齐全。</text>
+<circle cx="31" cy="93.5" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="135.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">鉴权与归属在服务端强制执行：至少覆盖未登录 401、角色不足 403、跨场地 403、非本</text>
+<text x="44" y="163.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">人 404、非法状态/并发冲突 409。</text>
+<circle cx="31" cy="129.1" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="198.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">写操作有事务边界与并发测试：名额、重复键、乐观锁 version、事件消费幂等有自动化测</text>
+<text x="44" y="226.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">试或并发测试证明。</text>
+<circle cx="31" cy="192.2" r="4.2" fill="#1D4ED8"/>
+<text x="44" y="261.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">空库从零执行 Flyway 成功，基于上一版本库升级也成功；日志带 traceId 且不打印密码或</text>
+<text x="44" y="289.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">完整 token。</text>
+<circle cx="31" cy="255.3" r="4.2" fill="#1D4ED8"/>
+</g>
+<g transform="translate(856.0,3701.1)">
+<rect x="0" y="0" width="832.0" height="351.4" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 814.0 Q 832.0 0 832.0 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#0F766E"/>
+<text x="24" y="51" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">前端页面与协作 DoD（C / D 通用）</text>
+
+<line x1="24" y1="73" x2="808.0" y2="73" stroke="#CBD5E1" stroke-width="1"/>
+<text x="44" y="100.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">使用生成类型与共享 http，不手写重复拦截器；页面覆盖加载骨架、空数据、接口异常、</text>
+<text x="44" y="127.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">401/403/404/409 处理。</text>
+<circle cx="31" cy="93.5" r="4.2" fill="#0F766E"/>
+<text x="44" y="163.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">所有提交按钮有 pending 禁用；预约表单具备幂等键生命周期；轮询在组件卸载/退出登</text>
+<text x="44" y="190.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">录后停止且后台失败不弹 Toast 轰炸。</text>
+<circle cx="31" cy="156.6" r="4.2" fill="#0F766E"/>
+<text x="44" y="226.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">MSW/Vitest 契约用例通过；TypeScript typecheck 无错误；对外 props/emit/路由</text>
+<text x="44" y="253.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">meta 有类型声明。</text>
+<circle cx="31" cy="219.7" r="4.2" fill="#0F766E"/>
+<text x="44" y="289.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">公共层改动附 UI 规范更新和 C/D 交叉评审；用户可见流程有对应 Playwright 用例或可复</text>
+<text x="44" y="316.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="19" fill="#0F172A">现手工验收脚本。</text>
+<circle cx="31" cy="282.8" r="4.2" fill="#0F766E"/>
+</g>
+<line x1="0" y1="4082.4600000000005" x2="1688" y2="4082.4600000000005" stroke="#94A3B8" stroke-width="1"/>
+<text x="0" y="4114.460000000001" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">CIVRS · 校园互动场地预约系统 · MVP 架构与接口冻结基线</text>
+<text x="1206.0" y="4114.460000000001" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#475569">专题详图 01 / 共 7 张  |  01-deliverables-and-boundaries.svg</text>
+</g>
+</svg>

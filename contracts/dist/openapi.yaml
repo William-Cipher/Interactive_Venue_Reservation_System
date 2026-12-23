@@ -1,0 +1,4292 @@
+openapi: 3.0.3
+info:
+  title: Campus Interactive Venue Reservation System (CIVRS)
+  version: 1.0.0
+  description: CIVRS MVP 冻结接口基线。成功响应 {code,message,data,traceId}，失败使用标准 HTTP 状态码与字符串业务 code。
+  license:
+    name: MIT
+servers:
+  - url: /api/v1
+    description: 同源网关前缀
+security:
+  - bearerAuth: []
+tags:
+  - name: auth
+    description: auth module endpoints for CIVRS
+  - name: venue
+    description: venue module endpoints for CIVRS
+  - name: slot
+    description: slot module endpoints for CIVRS
+  - name: reservation
+    description: reservation module endpoints for CIVRS
+  - name: review
+    description: review module endpoints for CIVRS
+  - name: notification
+    description: notification module endpoints for CIVRS
+  - name: announcement
+    description: announcement module endpoints for CIVRS
+  - name: checkin
+    description: checkin module endpoints for CIVRS
+  - name: admin-venue
+    description: admin-venue module endpoints for CIVRS
+  - name: admin-slot
+    description: admin-slot module endpoints for CIVRS
+  - name: admin-user
+    description: admin-user module endpoints for CIVRS
+  - name: admin-reservation
+    description: admin-reservation module endpoints for CIVRS
+  - name: admin-review
+    description: admin-review module endpoints for CIVRS
+  - name: admin-announcement
+    description: admin-announcement module endpoints for CIVRS
+  - name: admin-checkin
+    description: admin-checkin module endpoints for CIVRS
+  - name: stats
+    description: stats module endpoints for CIVRS
+  - name: file
+    description: file module endpoints for CIVRS
+  - name: system
+    description: system module endpoints for CIVRS
+paths:
+  /admin/announcements:
+    get:
+      summary: 管理端公告列表（仅系统管理员）
+      operationId: adminListAnnouncements
+      tags:
+        - admin-announcement
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - page
+                      - pageSize
+                      - total
+                      - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AnnouncementAdminVO'
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+    post:
+      summary: 新建公告（仅系统管理员）
+      operationId: adminCreateAnnouncement
+      tags:
+        - admin-announcement
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/AnnouncementAdminVO'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementUpsert'
+  /admin/announcements/{id}:
+    put:
+      summary: 编辑/发布/下线公告（仅系统管理员）
+      operationId: adminUpdateAnnouncement
+      tags:
+        - admin-announcement
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/AnnouncementAdminVO'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementUpsert'
+  /admin/checkins:
+    post:
+      summary: 确认签到（B 编排、A 迁移状态，同一事务）
+      operationId: confirmCheckin
+      tags:
+        - admin-checkin
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/CheckinResult'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckinConfirmRequest'
+  /admin/checkins/preview:
+    get:
+      summary: 签到前核对预约与人员
+      operationId: previewCheckin
+      tags:
+        - admin-checkin
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/CheckinPreviewVO'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: reservationId
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+  /admin/reservations:
+    get:
+      summary: 管理端预约列表
+      operationId: adminListReservations
+      tags:
+        - admin-reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - page
+                      - pageSize
+                      - total
+                      - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ReservationAdminSummary'
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: venueId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+        - name: bookingDate
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+  /admin/reservations/{id}:
+    get:
+      summary: 管理端预约详情与审批日志
+      operationId: adminGetReservation
+      tags:
+        - admin-reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/ReservationAdminDetail'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+  /admin/reservations/{id}/approve:
+    post:
+      summary: 审核通过
+      operationId: adminApproveReservation
+      tags:
+        - admin-reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/ReservationAdminDetail'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveRequest'
+  /admin/reservations/{id}/cancel:
+    post:
+      summary: 管理员强制取消（释放名额）
+      operationId: adminForceCancelReservation
+      tags:
+        - admin-reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/ReservationAdminDetail'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelReasonRequest'
+  /admin/reservations/{id}/reject:
+    post:
+      summary: 审核拒绝（释放名额）
+      operationId: adminRejectReservation
+      tags:
+        - admin-reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/ReservationAdminDetail'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelReasonRequest'
+  /admin/reviews:
+    get:
+      summary: 管理端评价列表（场管限范围）
+      operationId: adminListReviews
+      tags:
+        - admin-review
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - page
+                      - pageSize
+                      - total
+                      - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ReviewAdminVO'
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: venueId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - PUBLISHED
+              - HIDDEN
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+  /admin/reviews/{id}/status:
+    patch:
+      summary: 隐藏或恢复公开评价
+      operationId: moderateReview
+      tags:
+        - admin-review
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/ReviewAdminVO'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewStatusPatch'
+  /admin/slots/batch:
+    post:
+      summary: 批量生成具体日期时段
+      operationId: adminBatchCreateSlots
+      tags:
+        - admin-slot
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/SlotBatchResult'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlotBatchRequest'
+  /admin/slots/{id}:
+    put:
+      summary: 修改单个时段窗口与容量
+      operationId: adminUpdateSlot
+      tags:
+        - admin-slot
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/SlotAdminVO'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlotUpdate'
+  /admin/slots/{id}/status:
+    patch:
+      summary: 开启/关闭时段
+      operationId: adminChangeSlotStatus
+      tags:
+        - admin-slot
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/SlotAdminVO'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlotStatusPatch'
+  /admin/stats/overview:
+    get:
+      summary: 管理端统计卡片、趋势与排行
+      operationId: getStatsOverview
+      tags:
+        - stats
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/StatsOverview'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: venueId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+  /admin/users:
+    get:
+      summary: 用户分页列表（仅系统管理员）
+      operationId: adminListUsers
+      tags:
+        - admin-user
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - page
+                      - pageSize
+                      - total
+                      - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/UserAdminVO'
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: role
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - USER
+              - VENUE_ADMIN
+              - SYSTEM_ADMIN
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ACTIVE
+              - DISABLED
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+  /admin/users/{id}/roles:
+    put:
+      summary: 设置用户角色（仅系统管理员）
+      operationId: adminSetUserRoles
+      tags:
+        - admin-user
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/UserAdminVO'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolesPut'
+  /admin/users/{id}/status:
+    patch:
+      summary: 启用/禁用用户（仅系统管理员）
+      operationId: adminChangeUserStatus
+      tags:
+        - admin-user
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/UserAdminVO'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusPatch'
+  /admin/venues:
+    get:
+      summary: 管理端场地列表（自动按范围过滤）
+      operationId: adminListVenues
+      tags:
+        - admin-venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - page
+                      - pageSize
+                      - total
+                      - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/VenueAdminVO'
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+    post:
+      summary: 创建场地（仅系统管理员）
+      operationId: adminCreateVenue
+      tags:
+        - admin-venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/VenueDetail'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VenueUpsert'
+  /admin/venues/{id}:
+    get:
+      summary: 管理端场地详情
+      operationId: adminGetVenue
+      tags:
+        - admin-venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/VenueAdminVO'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+    put:
+      summary: 修改场地基础信息与规则
+      operationId: adminUpdateVenue
+      tags:
+        - admin-venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/VenueAdminVO'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VenueUpsert'
+  /admin/venues/{id}/managers:
+    put:
+      summary: 分配场地负责人（仅系统管理员，自动授予/回收场管角色）
+      operationId: adminSetVenueManagers
+      tags:
+        - admin-venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/ManagersView'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagersPut'
+  /admin/venues/{id}/slots:
+    get:
+      summary: 查询管理端时段（≤31 天）
+      operationId: adminListSlots
+      tags:
+        - admin-slot
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SlotAdminVO'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+  /admin/venues/{id}/status:
+    patch:
+      summary: 修改场地开放状态
+      operationId: adminChangeVenueStatus
+      tags:
+        - admin-venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/VenueAdminVO'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusVenuePatch'
+  /announcements:
+    get:
+      summary: 当前有效公共公告列表
+      operationId: listPublicAnnouncements
+      tags:
+        - announcement
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - page
+                      - pageSize
+                      - total
+                      - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AnnouncementVO'
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+  /auth/login:
+    post:
+      summary: 账号密码登录
+      operationId: login
+      tags:
+        - auth
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/AuthToken'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      security: []
+  /auth/me:
+    get:
+      summary: 获取当前登录用户
+      operationId: getCurrentUser
+      tags:
+        - auth
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/CurrentUser'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/register:
+    post:
+      summary: 用户注册
+      operationId: register
+      tags:
+        - auth
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/AuthToken'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      security: []
+  /files/images:
+    post:
+      summary: 上传场地图片（≤5MB JPG/PNG/WebP）
+      operationId: uploadImage
+      tags:
+        - file
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/FileUploadResult'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+  /files/{id}/content:
+    get:
+      summary: 读取公开图片二进制流
+      operationId: getFileContent
+      tags:
+        - file
+      responses:
+        '200':
+          description: 图片二进制内容
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      security: []
+  /health:
+    get:
+      summary: 容器与网关健康检查
+      operationId: health
+      tags:
+        - system
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/HealthStatus'
+                  traceId:
+                    type: string
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security: []
+  /notifications/my:
+    get:
+      summary: 我的个人通知列表
+      operationId: listMyNotifications
+      tags:
+        - notification
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - page
+                      - pageSize
+                      - total
+                      - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/NotificationVO'
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: isRead
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+  /notifications/read-all:
+    post:
+      summary: 全部标记已读
+      operationId: markAllNotificationsRead
+      tags:
+        - notification
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/ReadAllResult'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /notifications/unread-count:
+    get:
+      summary: 未读通知数量
+      operationId: getUnreadNotificationCount
+      tags:
+        - notification
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/UnreadCount'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /notifications/{id}/read:
+    post:
+      summary: 标记单条通知已读（幂等）
+      operationId: markNotificationRead
+      tags:
+        - notification
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/NotificationVO'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+  /reservations:
+    post:
+      summary: 提交预约（原子占座，幂等）
+      operationId: createReservation
+      tags:
+        - reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/ReservationDetail'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationCreate'
+  /reservations/my:
+    get:
+      summary: 我的预约列表
+      operationId: listMyReservations
+      tags:
+        - reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - page
+                      - pageSize
+                      - total
+                      - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ReservationSummary'
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - PENDING
+              - APPROVED
+              - REJECTED
+              - CANCELLED
+              - CHECKED_IN
+              - COMPLETED
+              - EXPIRED
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+  /reservations/{id}:
+    get:
+      summary: 预约详情
+      operationId: getReservation
+      tags:
+        - reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/ReservationDetail'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+  /reservations/{id}/cancel:
+    post:
+      summary: 用户取消本人预约
+      operationId: cancelReservation
+      tags:
+        - reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/ReservationDetail'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+  /reservations/{id}/checkin-ticket:
+    get:
+      summary: 获取我的预约签到二维码卡
+      operationId: getCheckinTicket
+      tags:
+        - checkin
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/CheckinTicketVO'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+  /reviews:
+    post:
+      summary: 提交场地评价（禁止传 venueId）
+      operationId: createReview
+      tags:
+        - review
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/MyReviewVO'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewCreate'
+  /reviews/my:
+    get:
+      summary: 我的评价列表
+      operationId: listMyReviews
+      tags:
+        - review
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - page
+                      - pageSize
+                      - total
+                      - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/MyReviewVO'
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+  /venues:
+    get:
+      summary: 用户端场地列表
+      operationId: listVenues
+      tags:
+        - venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - page
+                      - pageSize
+                      - total
+                      - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/VenueSummary'
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+  /venues/{id}:
+    get:
+      summary: 场地详情
+      operationId: getVenue
+      tags:
+        - venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/VenueDetail'
+                  traceId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+  /venues/{id}/reviews:
+    get:
+      summary: 场地公开评价列表
+      operationId: listVenueReviews
+      tags:
+        - review
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - page
+                      - pageSize
+                      - total
+                      - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PublicReviewVO'
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+  /venues/{id}/slots:
+    get:
+      summary: 按日期查询可预约时段
+      operationId: listVenueSlots
+      tags:
+        - slot
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/SlotDayView'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    AnnouncementAdminVO:
+      type: object
+      required:
+        - id
+        - title
+        - content
+        - status
+        - startAt
+        - endAt
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        title:
+          type: string
+        content:
+          type: string
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - PUBLISHED
+            - OFFLINE
+        startAt:
+          type: string
+        endAt:
+          type: string
+        version:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    FieldErrorItem:
+      type: object
+      required:
+        - field
+        - reason
+      properties:
+        field:
+          type: string
+        reason:
+          type: string
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+        - data
+        - traceId
+        - fieldErrors
+      properties:
+        code:
+          type: string
+          example: SLOT_FULL
+        message:
+          type: string
+        data:
+          type: object
+          nullable: true
+          description: 失败时固定为 null
+        traceId:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldErrorItem'
+          nullable: true
+    AnnouncementUpsert:
+      type: object
+      required:
+        - title
+        - content
+        - startAt
+        - endAt
+        - status
+      properties:
+        title:
+          type: string
+          maxLength: 150
+        content:
+          type: string
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - PUBLISHED
+            - OFFLINE
+        version:
+          type: integer
+          format: int32
+    CheckinConfirmRequest:
+      type: object
+      required:
+        - reservationId
+        - version
+      properties:
+        reservationId:
+          type: string
+          pattern: ^[1-9]\d*$
+        version:
+          type: integer
+          format: int32
+    ReservationDetail:
+      type: object
+      required:
+        - id
+        - venueId
+        - venueName
+        - venueLocation
+        - slotId
+        - bookingDate
+        - startTime
+        - endTime
+        - peopleCount
+        - status
+        - createdAt
+        - version
+        - purpose
+        - rejectReason
+        - cancelReason
+        - reviewedAt
+        - cancelledAt
+        - checkedInAt
+        - allowedActions
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueName:
+          type: string
+        venueLocation:
+          type: string
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        peopleCount:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+            - PENDING
+            - APPROVED
+            - REJECTED
+            - CANCELLED
+            - CHECKED_IN
+            - COMPLETED
+            - EXPIRED
+        createdAt:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int32
+        purpose:
+          type: string
+        rejectReason:
+          type: string
+          nullable: true
+        cancelReason:
+          type: string
+          nullable: true
+        reviewedAt:
+          type: string
+          nullable: true
+        cancelledAt:
+          type: string
+          nullable: true
+        checkedInAt:
+          type: string
+          nullable: true
+        allowedActions:
+          type: array
+          items:
+            type: string
+            enum:
+              - CANCEL
+              - VIEW_CHECKIN
+              - CREATE_REVIEW
+    CheckinResult:
+      type: object
+      required:
+        - checkinId
+        - checkedInAt
+        - reservation
+      properties:
+        checkinId:
+          type: string
+          pattern: ^[1-9]\d*$
+        checkedInAt:
+          type: string
+        reservation:
+          $ref: '#/components/schemas/ReservationDetail'
+    ReservationSummary:
+      type: object
+      required:
+        - id
+        - venueId
+        - venueName
+        - venueLocation
+        - slotId
+        - bookingDate
+        - startTime
+        - endTime
+        - peopleCount
+        - status
+        - createdAt
+        - version
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueName:
+          type: string
+        venueLocation:
+          type: string
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        peopleCount:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+            - PENDING
+            - APPROVED
+            - REJECTED
+            - CANCELLED
+            - CHECKED_IN
+            - COMPLETED
+            - EXPIRED
+        createdAt:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int32
+    Applicant:
+      type: object
+      required:
+        - id
+        - name
+        - campusId
+        - account
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        name:
+          type: string
+        campusId:
+          type: string
+        account:
+          type: string
+    CheckinPreviewVO:
+      type: object
+      required:
+        - reservation
+        - applicant
+        - version
+        - windowStart
+        - windowEnd
+        - canConfirm
+        - reason
+      properties:
+        reservation:
+          $ref: '#/components/schemas/ReservationSummary'
+        applicant:
+          $ref: '#/components/schemas/Applicant'
+        version:
+          type: integer
+          format: int32
+        windowStart:
+          type: string
+        windowEnd:
+          type: string
+        canConfirm:
+          type: boolean
+        reason:
+          type: string
+          nullable: true
+    ReservationAdminSummary:
+      type: object
+      required:
+        - id
+        - venueId
+        - venueName
+        - venueLocation
+        - slotId
+        - bookingDate
+        - startTime
+        - endTime
+        - peopleCount
+        - status
+        - createdAt
+        - version
+        - applicant
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueName:
+          type: string
+        venueLocation:
+          type: string
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        peopleCount:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+            - PENDING
+            - APPROVED
+            - REJECTED
+            - CANCELLED
+            - CHECKED_IN
+            - COMPLETED
+            - EXPIRED
+        createdAt:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int32
+        applicant:
+          $ref: '#/components/schemas/Applicant'
+    ApprovalLogView:
+      type: object
+      required:
+        - fromStatus
+        - toStatus
+        - operatorId
+        - operatorName
+        - comment
+        - createdAt
+      properties:
+        fromStatus:
+          type: string
+          nullable: true
+        toStatus:
+          type: string
+        operatorId:
+          type: string
+          nullable: true
+        operatorName:
+          type: string
+        comment:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+    ReservationAdminDetail:
+      type: object
+      required:
+        - id
+        - venueId
+        - venueName
+        - venueLocation
+        - slotId
+        - bookingDate
+        - startTime
+        - endTime
+        - peopleCount
+        - status
+        - createdAt
+        - version
+        - purpose
+        - rejectReason
+        - cancelReason
+        - reviewedAt
+        - cancelledAt
+        - checkedInAt
+        - allowedActions
+        - applicant
+        - approvalLogs
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueName:
+          type: string
+        venueLocation:
+          type: string
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        peopleCount:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+            - PENDING
+            - APPROVED
+            - REJECTED
+            - CANCELLED
+            - CHECKED_IN
+            - COMPLETED
+            - EXPIRED
+        createdAt:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int32
+        purpose:
+          type: string
+        rejectReason:
+          type: string
+          nullable: true
+        cancelReason:
+          type: string
+          nullable: true
+        reviewedAt:
+          type: string
+          nullable: true
+        cancelledAt:
+          type: string
+          nullable: true
+        checkedInAt:
+          type: string
+          nullable: true
+        allowedActions:
+          type: array
+          items:
+            type: string
+            enum:
+              - CANCEL
+              - VIEW_CHECKIN
+              - CREATE_REVIEW
+        applicant:
+          $ref: '#/components/schemas/Applicant'
+        approvalLogs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApprovalLogView'
+    ApproveRequest:
+      type: object
+      required:
+        - version
+      properties:
+        version:
+          type: integer
+          format: int32
+        comment:
+          type: string
+          maxLength: 500
+    CancelReasonRequest:
+      type: object
+      required:
+        - version
+        - reason
+      properties:
+        version:
+          type: integer
+          format: int32
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+    ReviewAdminVO:
+      type: object
+      required:
+        - id
+        - venueId
+        - reservationId
+        - rating
+        - content
+        - authorName
+        - userAccount
+        - status
+        - hideReason
+        - version
+        - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        reservationId:
+          type: string
+          pattern: ^[1-9]\d*$
+        rating:
+          type: integer
+          format: int32
+        content:
+          type: string
+        authorName:
+          type: string
+        userAccount:
+          type: string
+        status:
+          type: string
+          enum:
+            - PUBLISHED
+            - HIDDEN
+        hideReason:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+    ReviewStatusPatch:
+      type: object
+      required:
+        - status
+        - version
+      properties:
+        status:
+          type: string
+          enum:
+            - PUBLISHED
+            - HIDDEN
+        version:
+          type: integer
+          format: int32
+        reason:
+          type: string
+          maxLength: 200
+    WindowItem:
+      type: object
+      required:
+        - startTime
+        - endTime
+        - capacity
+      properties:
+        startTime:
+          type: string
+          pattern: ^\d{2}:\d{2}:\d{2}$
+        endTime:
+          type: string
+          pattern: ^\d{2}:\d{2}:\d{2}$
+        capacity:
+          type: integer
+          format: int32
+          minimum: 1
+    SlotBatchRequest:
+      type: object
+      required:
+        - venueId
+        - startDate
+        - endDate
+        - daysOfWeek
+        - windows
+      properties:
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        daysOfWeek:
+          type: array
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 7
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/WindowItem'
+    SlotBatchResult:
+      type: object
+      required:
+        - createdCount
+        - skippedCount
+      properties:
+        createdCount:
+          type: integer
+          format: int32
+        skippedCount:
+          type: integer
+          format: int32
+    SlotUpdate:
+      type: object
+      required:
+        - startTime
+        - endTime
+        - capacity
+        - version
+      properties:
+        startTime:
+          type: string
+        endTime:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+          minimum: 1
+        version:
+          type: integer
+          format: int32
+    SlotAdminVO:
+      type: object
+      required:
+        - id
+        - venueId
+        - bookingDate
+        - startTime
+        - endTime
+        - capacity
+        - reservedCount
+        - remaining
+        - status
+        - version
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+        reservedCount:
+          type: integer
+          format: int32
+        remaining:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+            - OPEN
+            - CLOSED
+        version:
+          type: integer
+          format: int32
+    SlotStatusPatch:
+      type: object
+      required:
+        - status
+        - version
+      properties:
+        status:
+          type: string
+          enum:
+            - OPEN
+            - CLOSED
+        version:
+          type: integer
+          format: int32
+    StatsStatusCounts:
+      type: object
+      required:
+        - PENDING
+        - APPROVED
+        - REJECTED
+        - CANCELLED
+        - CHECKED_IN
+        - COMPLETED
+        - EXPIRED
+      properties:
+        PENDING:
+          type: integer
+          format: int64
+          minimum: 0
+        APPROVED:
+          type: integer
+          format: int64
+          minimum: 0
+        REJECTED:
+          type: integer
+          format: int64
+          minimum: 0
+        CANCELLED:
+          type: integer
+          format: int64
+          minimum: 0
+        CHECKED_IN:
+          type: integer
+          format: int64
+          minimum: 0
+        COMPLETED:
+          type: integer
+          format: int64
+          minimum: 0
+        EXPIRED:
+          type: integer
+          format: int64
+          minimum: 0
+    DailyStat:
+      type: object
+      required:
+        - date
+        - bookingCount
+        - completedCount
+      properties:
+        date:
+          type: string
+          format: date
+        bookingCount:
+          type: integer
+          format: int64
+        completedCount:
+          type: integer
+          format: int64
+    VenueRank:
+      type: object
+      required:
+        - venueId
+        - venueName
+        - bookingCount
+        - completedCount
+      properties:
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueName:
+          type: string
+        bookingCount:
+          type: integer
+          format: int64
+        completedCount:
+          type: integer
+          format: int64
+    StatsOverview:
+      type: object
+      required:
+        - from
+        - to
+        - bookingTotal
+        - statusCounts
+        - dailyTrend
+        - venueRanking
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        bookingTotal:
+          type: integer
+          format: int64
+        statusCounts:
+          $ref: '#/components/schemas/StatsStatusCounts'
+        dailyTrend:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyStat'
+        venueRanking:
+          type: array
+          items:
+            $ref: '#/components/schemas/VenueRank'
+    UserAdminVO:
+      type: object
+      required:
+        - id
+        - account
+        - name
+        - campusId
+        - campusIdentity
+        - roles
+        - status
+        - version
+        - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        account:
+          type: string
+        name:
+          type: string
+        campusId:
+          type: string
+        campusIdentity:
+          type: string
+          enum:
+            - STUDENT
+            - TEACHER
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+              - USER
+              - VENUE_ADMIN
+              - SYSTEM_ADMIN
+        status:
+          type: string
+        version:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+    RolesPut:
+      type: object
+      required:
+        - roles
+        - version
+      properties:
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+              - USER
+              - VENUE_ADMIN
+              - SYSTEM_ADMIN
+        version:
+          type: integer
+          format: int32
+    StatusPatch:
+      type: object
+      required:
+        - status
+        - version
+      properties:
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - DISABLED
+        version:
+          type: integer
+          format: int32
+    RatingSummary:
+      type: object
+      required:
+        - avgRating
+        - reviewCount
+      properties:
+        avgRating:
+          type: number
+          format: double
+          example: 4.5
+        reviewCount:
+          type: integer
+          format: int64
+    VenueRules:
+      type: object
+      required:
+        - maxAdvanceDays
+        - cancelBeforeMinutes
+        - maxPeoplePerBooking
+      properties:
+        maxAdvanceDays:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 14
+        cancelBeforeMinutes:
+          type: integer
+          format: int32
+          minimum: 0
+          default: 60
+        maxPeoplePerBooking:
+          type: integer
+          format: int32
+          minimum: 1
+    VenueAdminVO:
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - location
+        - capacity
+        - coverUrl
+        - status
+        - ratingSummary
+        - description
+        - imageUrls
+        - openTime
+        - closeTime
+        - version
+        - rules
+        - managerIds
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        name:
+          type: string
+        type:
+          type: string
+        location:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+        coverUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+        ratingSummary:
+          $ref: '#/components/schemas/RatingSummary'
+        description:
+          type: string
+        imageUrls:
+          type: array
+          items:
+            type: string
+        openTime:
+          type: string
+        closeTime:
+          type: string
+        version:
+          type: integer
+          format: int32
+        rules:
+          $ref: '#/components/schemas/VenueRules'
+        managerIds:
+          type: array
+          items:
+            type: string
+            pattern: ^[1-9]\d*$
+    VenueUpsert:
+      type: object
+      required:
+        - name
+        - type
+        - location
+        - capacity
+        - openTime
+        - closeTime
+        - rules
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        type:
+          type: string
+        location:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+          minimum: 1
+        description:
+          type: string
+        coverUrl:
+          type: string
+          nullable: true
+        imageUrls:
+          type: array
+          items:
+            type: string
+        openTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$
+        closeTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$
+        rules:
+          $ref: '#/components/schemas/VenueRules'
+        version:
+          type: integer
+          format: int32
+    VenueDetail:
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - location
+        - capacity
+        - coverUrl
+        - status
+        - ratingSummary
+        - description
+        - imageUrls
+        - openTime
+        - closeTime
+        - version
+        - rules
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        name:
+          type: string
+        type:
+          type: string
+        location:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+        coverUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+        ratingSummary:
+          $ref: '#/components/schemas/RatingSummary'
+        description:
+          type: string
+        imageUrls:
+          type: array
+          items:
+            type: string
+        openTime:
+          type: string
+          example: '08:00:00'
+        closeTime:
+          type: string
+          example: '22:00:00'
+        version:
+          type: integer
+          format: int32
+        rules:
+          $ref: '#/components/schemas/VenueRules'
+    ManagersPut:
+      type: object
+      required:
+        - managerIds
+        - version
+      properties:
+        managerIds:
+          type: array
+          items:
+            type: string
+            pattern: ^[1-9]\d*$
+        version:
+          type: integer
+          format: int32
+    ManagersView:
+      type: object
+      required:
+        - venueId
+        - managerIds
+        - version
+      properties:
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        managerIds:
+          type: array
+          items:
+            type: string
+            pattern: ^[1-9]\d*$
+        version:
+          type: integer
+          format: int32
+    StatusVenuePatch:
+      type: object
+      required:
+        - status
+        - version
+      properties:
+        status:
+          type: string
+          enum:
+            - OPEN
+            - MAINTENANCE
+            - CLOSED
+        version:
+          type: integer
+          format: int32
+    AnnouncementVO:
+      type: object
+      required:
+        - id
+        - title
+        - content
+        - publishedAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        title:
+          type: string
+        content:
+          type: string
+        publishedAt:
+          type: string
+    LoginRequest:
+      type: object
+      required:
+        - account
+        - password
+      properties:
+        account:
+          type: string
+        password:
+          type: string
+    CurrentUser:
+      type: object
+      required:
+        - id
+        - account
+        - name
+        - campusId
+        - campusIdentity
+        - roles
+        - status
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        account:
+          type: string
+        name:
+          type: string
+        campusId:
+          type: string
+        campusIdentity:
+          type: string
+          enum:
+            - STUDENT
+            - TEACHER
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+              - USER
+              - VENUE_ADMIN
+              - SYSTEM_ADMIN
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - DISABLED
+    AuthToken:
+      type: object
+      required:
+        - accessToken
+        - tokenType
+        - expiresIn
+        - user
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          format: int64
+          example: 7200
+        user:
+          $ref: '#/components/schemas/CurrentUser'
+    RegisterRequest:
+      type: object
+      required:
+        - account
+        - password
+        - name
+        - campusId
+        - campusIdentity
+      properties:
+        account:
+          type: string
+          pattern: ^[A-Za-z0-9_]{4,32}$
+        password:
+          type: string
+          minLength: 8
+          maxLength: 64
+        name:
+          type: string
+          maxLength: 32
+        campusId:
+          type: string
+          maxLength: 32
+        campusIdentity:
+          type: string
+          enum:
+            - STUDENT
+            - TEACHER
+    FileUploadResult:
+      type: object
+      required:
+        - fileId
+        - url
+        - mimeType
+        - size
+      properties:
+        fileId:
+          type: string
+          pattern: ^[1-9]\d*$
+        url:
+          type: string
+          example: /api/v1/files/1/content
+        mimeType:
+          type: string
+        size:
+          type: integer
+          format: int64
+    HealthStatus:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          example: UP
+    NotificationVO:
+      type: object
+      required:
+        - id
+        - type
+        - title
+        - content
+        - bizType
+        - bizId
+        - isRead
+        - readAt
+        - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        type:
+          type: string
+          enum:
+            - RESERVATION_APPROVED
+            - RESERVATION_REJECTED
+            - RESERVATION_CANCELLED
+            - RESERVATION_EXPIRED
+            - CHECKIN_SUCCESS
+        title:
+          type: string
+        content:
+          type: string
+        bizType:
+          type: string
+          enum:
+            - RESERVATION
+          nullable: true
+        bizId:
+          type: string
+          nullable: true
+        isRead:
+          type: boolean
+        readAt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+    ReadAllResult:
+      type: object
+      required:
+        - updatedCount
+      properties:
+        updatedCount:
+          type: integer
+          format: int64
+          minimum: 0
+    UnreadCount:
+      type: object
+      required:
+        - count
+      properties:
+        count:
+          type: integer
+          format: int64
+          minimum: 0
+    ReservationCreate:
+      type: object
+      required:
+        - venueId
+        - slotId
+        - bookingDate
+        - purpose
+        - peopleCount
+      properties:
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+          format: date
+        purpose:
+          type: string
+          minLength: 1
+          maxLength: 200
+        peopleCount:
+          type: integer
+          format: int32
+          minimum: 1
+    CancelRequest:
+      type: object
+      required:
+        - version
+      properties:
+        version:
+          type: integer
+          format: int32
+        reason:
+          type: string
+          maxLength: 200
+    CheckinTicketVO:
+      type: object
+      required:
+        - reservationId
+        - qrPayload
+        - windowStart
+        - windowEnd
+        - checkinStatus
+        - reason
+        - serverTime
+      properties:
+        reservationId:
+          type: string
+          pattern: ^[1-9]\d*$
+        qrPayload:
+          type: string
+          nullable: true
+        windowStart:
+          type: string
+        windowEnd:
+          type: string
+        checkinStatus:
+          type: string
+          enum:
+            - NOT_OPEN
+            - READY
+            - CHECKED_IN
+            - UNAVAILABLE
+        reason:
+          type: string
+          nullable: true
+        serverTime:
+          type: string
+    ReviewCreate:
+      type: object
+      required:
+        - reservationId
+        - rating
+      properties:
+        reservationId:
+          type: string
+          pattern: ^[1-9]\d*$
+        rating:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+        content:
+          type: string
+          maxLength: 500
+        anonymous:
+          type: boolean
+          default: false
+    MyReviewVO:
+      type: object
+      required:
+        - id
+        - venueId
+        - reservationId
+        - rating
+        - content
+        - authorName
+        - status
+        - version
+        - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        reservationId:
+          type: string
+          pattern: ^[1-9]\d*$
+        rating:
+          type: integer
+          format: int32
+        content:
+          type: string
+        authorName:
+          type: string
+        status:
+          type: string
+          enum:
+            - PUBLISHED
+            - HIDDEN
+        version:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+    VenueSummary:
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - location
+        - capacity
+        - coverUrl
+        - status
+        - ratingSummary
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        name:
+          type: string
+        type:
+          type: string
+        location:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+        coverUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+            - OPEN
+            - MAINTENANCE
+            - CLOSED
+        ratingSummary:
+          $ref: '#/components/schemas/RatingSummary'
+    PublicReviewVO:
+      type: object
+      required:
+        - id
+        - rating
+        - content
+        - authorName
+        - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        rating:
+          type: integer
+          format: int32
+        content:
+          type: string
+        authorName:
+          type: string
+        createdAt:
+          type: string
+    SlotAvailability:
+      type: object
+      required:
+        - slotId
+        - startTime
+        - endTime
+        - capacity
+        - remaining
+        - maxBookablePeople
+        - status
+      properties:
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        startTime:
+          type: string
+        endTime:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+        remaining:
+          type: integer
+          format: int32
+        maxBookablePeople:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+            - AVAILABLE
+            - FULL
+            - CLOSED
+            - BOOKING_CLOSED
+    SlotDayView:
+      type: object
+      required:
+        - date
+        - serverTime
+        - items
+      properties:
+        date:
+          type: string
+        serverTime:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlotAvailability'
+  responses:
+    BadRequest:
+      description: 参数校验或格式错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: 未登录或登录过期
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: 服务器内部错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: 资源不存在或非本人资源
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: 无权限或账号禁用
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooManyRequests:
+      description: 登录失败次数过多
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: 状态、名额、版本或唯一性冲突
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooLarge:
+      description: 上传图片超过 5MB
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'

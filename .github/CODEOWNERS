@@ -1,0 +1,26 @@
+# Replace these example handles with real GitHub usernames/teams of your four members before enabling branch protection.
+
+# Contracts
+/contracts/openapi/shared.yaml      @github-handle-a @github-handle-c @github-handle-d
+/contracts/openapi/core-user.yaml   @github-handle-a @github-handle-c
+/contracts/openapi/core-admin.yaml  @github-handle-a @github-handle-d
+/contracts/openapi/ext.yaml         @github-handle-b @github-handle-c @github-handle-d
+/contracts/                         @github-handle-a
+
+# Backend ownership (A = core, B = ext; shared/security reviewed by B)
+/backend/src/main/java/com/civrs/modules/core/  @github-handle-a
+/backend/src/main/java/com/civrs/modules/ext/   @github-handle-b
+/backend/src/main/java/com/civrs/common/        @github-handle-a @github-handle-b
+/backend/src/main/java/com/civrs/security/      @github-handle-a @github-handle-b
+/backend/src/main/resources/db/migration/       @github-handle-a
+/deploy/                                       @github-handle-b
+/docker-compose.yml                            @github-handle-b
+/docker-compose.prod.yml                       @github-handle-b
+
+# Frontend ownership (C = portal, D = admin + shared)
+/web/src/shared/           @github-handle-d
+/web/src/router/           @github-handle-d
+/web/src/modules/portal/   @github-handle-c
+/web/e2e/                  @github-handle-d
+/web/nginx.conf            @github-handle-b @github-handle-d
+/web/Dockerfile            @github-handle-b

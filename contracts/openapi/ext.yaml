@@ -1,0 +1,1093 @@
+openapi: 3.0.3
+info:
+  title: CIVRS Extension & Platform API
+  version: 1.0.0
+  description: 成员 B 提供的扩展业务、签到编排、文件与健康接口
+paths:
+  /reviews:
+    post:
+      summary: 提交场地评价（禁止传 venueId）
+      operationId: createReview
+      tags:
+      - review
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/MyReviewVO
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/ReviewCreate
+  /venues/{id}/reviews:
+    get:
+      summary: 场地公开评价列表
+      operationId: listVenueReviews
+      tags:
+      - review
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                    - items
+                    - page
+                    - pageSize
+                    - total
+                    - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./shared.yaml#/components/schemas/PublicReviewVO
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 10
+  /reviews/my:
+    get:
+      summary: 我的评价列表
+      operationId: listMyReviews
+      tags:
+      - review
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                    - items
+                    - page
+                    - pageSize
+                    - total
+                    - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./shared.yaml#/components/schemas/MyReviewVO
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 10
+  /reservations/{id}/checkin-ticket:
+    get:
+      summary: 获取我的预约签到二维码卡
+      operationId: getCheckinTicket
+      tags:
+      - checkin
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/CheckinTicketVO
+                  traceId:
+                    type: string
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+  /notifications/my:
+    get:
+      summary: 我的个人通知列表
+      operationId: listMyNotifications
+      tags:
+      - notification
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                    - items
+                    - page
+                    - pageSize
+                    - total
+                    - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./shared.yaml#/components/schemas/NotificationVO
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: isRead
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 10
+  /notifications/unread-count:
+    get:
+      summary: 未读通知数量
+      operationId: getUnreadNotificationCount
+      tags:
+      - notification
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/UnreadCount
+                  traceId:
+                    type: string
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+  /notifications/{id}/read:
+    post:
+      summary: 标记单条通知已读（幂等）
+      operationId: markNotificationRead
+      tags:
+      - notification
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/NotificationVO
+                  traceId:
+                    type: string
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+  /notifications/read-all:
+    post:
+      summary: 全部标记已读
+      operationId: markAllNotificationsRead
+      tags:
+      - notification
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/ReadAllResult
+                  traceId:
+                    type: string
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+  /announcements:
+    get:
+      summary: 当前有效公共公告列表
+      operationId: listPublicAnnouncements
+      tags:
+      - announcement
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                    - items
+                    - page
+                    - pageSize
+                    - total
+                    - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./shared.yaml#/components/schemas/AnnouncementVO
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 10
+  /admin/checkins/preview:
+    get:
+      summary: 签到前核对预约与人员
+      operationId: previewCheckin
+      tags:
+      - admin-checkin
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/CheckinPreviewVO
+                  traceId:
+                    type: string
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: reservationId
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+  /admin/checkins:
+    post:
+      summary: 确认签到（B 编排、A 迁移状态，同一事务）
+      operationId: confirmCheckin
+      tags:
+      - admin-checkin
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/CheckinResult
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/CheckinConfirmRequest
+  /admin/reviews:
+    get:
+      summary: 管理端评价列表（场管限范围）
+      operationId: adminListReviews
+      tags:
+      - admin-review
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                    - items
+                    - page
+                    - pageSize
+                    - total
+                    - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./shared.yaml#/components/schemas/ReviewAdminVO
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: venueId
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PUBLISHED
+          - HIDDEN
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 10
+  /admin/reviews/{id}/status:
+    patch:
+      summary: 隐藏或恢复公开评价
+      operationId: moderateReview
+      tags:
+      - admin-review
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/ReviewAdminVO
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/ReviewStatusPatch
+  /admin/announcements:
+    get:
+      summary: 管理端公告列表（仅系统管理员）
+      operationId: adminListAnnouncements
+      tags:
+      - admin-announcement
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                    - items
+                    - page
+                    - pageSize
+                    - total
+                    - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./shared.yaml#/components/schemas/AnnouncementAdminVO
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 10
+    post:
+      summary: 新建公告（仅系统管理员）
+      operationId: adminCreateAnnouncement
+      tags:
+      - admin-announcement
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/AnnouncementAdminVO
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/AnnouncementUpsert
+  /admin/announcements/{id}:
+    put:
+      summary: 编辑/发布/下线公告（仅系统管理员）
+      operationId: adminUpdateAnnouncement
+      tags:
+      - admin-announcement
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/AnnouncementAdminVO
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/AnnouncementUpsert
+  /admin/stats/overview:
+    get:
+      summary: 管理端统计卡片、趋势与排行
+      operationId: getStatsOverview
+      tags:
+      - stats
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/StatsOverview
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: venueId
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+  /files/images:
+    post:
+      summary: 上传场地图片（≤5MB JPG/PNG/WebP）
+      operationId: uploadImage
+      tags:
+      - file
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/FileUploadResult
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '413':
+          $ref: ./shared.yaml#/components/responses/TooLarge
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+  /files/{id}/content:
+    get:
+      summary: 读取公开图片二进制流
+      operationId: getFileContent
+      tags:
+      - file
+      responses:
+        '200':
+          description: 图片二进制内容
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+  /health:
+    get:
+      summary: 容器与网关健康检查
+      operationId: health
+      tags:
+      - system
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/HealthStatus
+                  traceId:
+                    type: string
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      security: []

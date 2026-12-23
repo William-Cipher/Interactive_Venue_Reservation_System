@@ -1,0 +1,44 @@
+# Java / Maven
+backend/target/
+backend/uploads/
+**/target/
+*.class
+*.jar
+!backend/.mvn/wrapper/*.jar
+hs_err_pid*
+
+# Node / Vite / Tests
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+web/blob-report/
+**/node_modules/
+*.tsbuildinfo
+
+# Env & local secrets
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+
+# Runtime uploads & smoke state
+uploads/
+smoke-state.json
+*.pid
+
+# Backups, logs & temporary files
+backups/
+logs/
+*.log
+.tmp/
+integration-mysql/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

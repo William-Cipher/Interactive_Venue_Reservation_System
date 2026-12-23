@@ -1,0 +1,146 @@
+openapi: 3.0.3
+info:
+  title: Campus Interactive Venue Reservation System (CIVRS)
+  version: 1.0.0
+  description: CIVRS MVP 冻结接口基线。成功响应 {code,message,data,traceId}，失败使用标准 HTTP 状态码与字符串业务 code。
+  license:
+    name: MIT
+servers:
+  - url: /api/v1
+    description: 同源网关前缀
+tags:
+  - name: auth
+    description: auth module endpoints for CIVRS
+  - name: venue
+    description: venue module endpoints for CIVRS
+  - name: slot
+    description: slot module endpoints for CIVRS
+  - name: reservation
+    description: reservation module endpoints for CIVRS
+  - name: review
+    description: review module endpoints for CIVRS
+  - name: notification
+    description: notification module endpoints for CIVRS
+  - name: announcement
+    description: announcement module endpoints for CIVRS
+  - name: checkin
+    description: checkin module endpoints for CIVRS
+  - name: admin-venue
+    description: admin-venue module endpoints for CIVRS
+  - name: admin-slot
+    description: admin-slot module endpoints for CIVRS
+  - name: admin-user
+    description: admin-user module endpoints for CIVRS
+  - name: admin-reservation
+    description: admin-reservation module endpoints for CIVRS
+  - name: admin-review
+    description: admin-review module endpoints for CIVRS
+  - name: admin-announcement
+    description: admin-announcement module endpoints for CIVRS
+  - name: admin-checkin
+    description: admin-checkin module endpoints for CIVRS
+  - name: stats
+    description: stats module endpoints for CIVRS
+  - name: file
+    description: file module endpoints for CIVRS
+  - name: system
+    description: system module endpoints for CIVRS
+paths:
+  /admin/announcements:
+    $ref: ./ext.yaml#/paths/~1admin~1announcements
+  /admin/announcements/{id}:
+    $ref: ./ext.yaml#/paths/~1admin~1announcements~1{id}
+  /admin/checkins:
+    $ref: ./ext.yaml#/paths/~1admin~1checkins
+  /admin/checkins/preview:
+    $ref: ./ext.yaml#/paths/~1admin~1checkins~1preview
+  /admin/reservations:
+    $ref: ./core-admin.yaml#/paths/~1admin~1reservations
+  /admin/reservations/{id}:
+    $ref: ./core-admin.yaml#/paths/~1admin~1reservations~1{id}
+  /admin/reservations/{id}/approve:
+    $ref: ./core-admin.yaml#/paths/~1admin~1reservations~1{id}~1approve
+  /admin/reservations/{id}/cancel:
+    $ref: ./core-admin.yaml#/paths/~1admin~1reservations~1{id}~1cancel
+  /admin/reservations/{id}/reject:
+    $ref: ./core-admin.yaml#/paths/~1admin~1reservations~1{id}~1reject
+  /admin/reviews:
+    $ref: ./ext.yaml#/paths/~1admin~1reviews
+  /admin/reviews/{id}/status:
+    $ref: ./ext.yaml#/paths/~1admin~1reviews~1{id}~1status
+  /admin/slots/batch:
+    $ref: ./core-admin.yaml#/paths/~1admin~1slots~1batch
+  /admin/slots/{id}:
+    $ref: ./core-admin.yaml#/paths/~1admin~1slots~1{id}
+  /admin/slots/{id}/status:
+    $ref: ./core-admin.yaml#/paths/~1admin~1slots~1{id}~1status
+  /admin/stats/overview:
+    $ref: ./ext.yaml#/paths/~1admin~1stats~1overview
+  /admin/users:
+    $ref: ./core-admin.yaml#/paths/~1admin~1users
+  /admin/users/{id}/roles:
+    $ref: ./core-admin.yaml#/paths/~1admin~1users~1{id}~1roles
+  /admin/users/{id}/status:
+    $ref: ./core-admin.yaml#/paths/~1admin~1users~1{id}~1status
+  /admin/venues:
+    $ref: ./core-admin.yaml#/paths/~1admin~1venues
+  /admin/venues/{id}:
+    $ref: ./core-admin.yaml#/paths/~1admin~1venues~1{id}
+  /admin/venues/{id}/managers:
+    $ref: ./core-admin.yaml#/paths/~1admin~1venues~1{id}~1managers
+  /admin/venues/{id}/slots:
+    $ref: ./core-admin.yaml#/paths/~1admin~1venues~1{id}~1slots
+  /admin/venues/{id}/status:
+    $ref: ./core-admin.yaml#/paths/~1admin~1venues~1{id}~1status
+  /announcements:
+    $ref: ./ext.yaml#/paths/~1announcements
+  /auth/login:
+    $ref: ./core-user.yaml#/paths/~1auth~1login
+  /auth/me:
+    $ref: ./core-user.yaml#/paths/~1auth~1me
+  /auth/register:
+    $ref: ./core-user.yaml#/paths/~1auth~1register
+  /files/images:
+    $ref: ./ext.yaml#/paths/~1files~1images
+  /files/{id}/content:
+    $ref: ./ext.yaml#/paths/~1files~1{id}~1content
+  /health:
+    $ref: ./ext.yaml#/paths/~1health
+  /notifications/my:
+    $ref: ./ext.yaml#/paths/~1notifications~1my
+  /notifications/read-all:
+    $ref: ./ext.yaml#/paths/~1notifications~1read-all
+  /notifications/unread-count:
+    $ref: ./ext.yaml#/paths/~1notifications~1unread-count
+  /notifications/{id}/read:
+    $ref: ./ext.yaml#/paths/~1notifications~1{id}~1read
+  /reservations:
+    $ref: ./core-user.yaml#/paths/~1reservations
+  /reservations/my:
+    $ref: ./core-user.yaml#/paths/~1reservations~1my
+  /reservations/{id}:
+    $ref: ./core-user.yaml#/paths/~1reservations~1{id}
+  /reservations/{id}/cancel:
+    $ref: ./core-user.yaml#/paths/~1reservations~1{id}~1cancel
+  /reservations/{id}/checkin-ticket:
+    $ref: ./ext.yaml#/paths/~1reservations~1{id}~1checkin-ticket
+  /reviews:
+    $ref: ./ext.yaml#/paths/~1reviews
+  /reviews/my:
+    $ref: ./ext.yaml#/paths/~1reviews~1my
+  /venues:
+    $ref: ./core-user.yaml#/paths/~1venues
+  /venues/{id}:
+    $ref: ./core-user.yaml#/paths/~1venues~1{id}
+  /venues/{id}/reviews:
+    $ref: ./ext.yaml#/paths/~1venues~1{id}~1reviews
+  /venues/{id}/slots:
+    $ref: ./core-user.yaml#/paths/~1venues~1{id}~1slots
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearerAuth: []

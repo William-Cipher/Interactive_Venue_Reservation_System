@@ -1,0 +1,532 @@
+openapi: 3.0.3
+info:
+  title: CIVRS Core User API
+  version: 1.0.0
+  description: 成员 A 提供、成员 C 消费的核心用户接口
+paths:
+  /auth/register:
+    post:
+      summary: 用户注册
+      operationId: register
+      tags:
+      - auth
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/AuthToken
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '409':
+          $ref: ./shared.yaml#/components/responses/Conflict
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/RegisterRequest
+      security: []
+  /auth/login:
+    post:
+      summary: 账号密码登录
+      operationId: login
+      tags:
+      - auth
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/AuthToken
+                  traceId:
+                    type: string
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '429':
+          $ref: ./shared.yaml#/components/responses/TooManyRequests
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/LoginRequest
+      security: []
+  /auth/me:
+    get:
+      summary: 获取当前登录用户
+      operationId: getCurrentUser
+      tags:
+      - auth
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/CurrentUser
+                  traceId:
+                    type: string
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+  /venues:
+    get:
+      summary: 用户端场地列表
+      operationId: listVenues
+      tags:
+      - venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                    - items
+                    - page
+                    - pageSize
+                    - total
+                    - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./shared.yaml#/components/schemas/VenueSummary
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: keyword
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 10
+  /venues/{id}:
+    get:
+      summary: 场地详情
+      operationId: getVenue
+      tags:
+      - venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/VenueDetail
+                  traceId:
+                    type: string
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+  /venues/{id}/slots:
+    get:
+      summary: 按日期查询可预约时段
+      operationId: listVenueSlots
+      tags:
+      - slot
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/SlotDayView
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      - name: date
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+  /reservations:
+    post:
+      summary: 提交预约（原子占座，幂等）
+      operationId: createReservation
+      tags:
+      - reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/ReservationDetail
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/ReservationCreate
+  /reservations/my:
+    get:
+      summary: 我的预约列表
+      operationId: listMyReservations
+      tags:
+      - reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                    - items
+                    - page
+                    - pageSize
+                    - total
+                    - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./shared.yaml#/components/schemas/ReservationSummary
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+          - CHECKED_IN
+          - COMPLETED
+          - EXPIRED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 10
+  /reservations/{id}:
+    get:
+      summary: 预约详情
+      operationId: getReservation
+      tags:
+      - reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/ReservationDetail
+                  traceId:
+                    type: string
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+  /reservations/{id}/cancel:
+    post:
+      summary: 用户取消本人预约
+      operationId: cancelReservation
+      tags:
+      - reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/ReservationDetail
+                  traceId:
+                    type: string
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/CancelRequest

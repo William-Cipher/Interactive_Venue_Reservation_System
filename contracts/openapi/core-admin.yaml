@@ -1,0 +1,1029 @@
+openapi: 3.0.3
+info:
+  title: CIVRS Core Admin API
+  version: 1.0.0
+  description: 成员 A 提供、成员 D 消费的核心管理接口
+paths:
+  /admin/venues:
+    get:
+      summary: 管理端场地列表（自动按范围过滤）
+      operationId: adminListVenues
+      tags:
+      - admin-venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                    - items
+                    - page
+                    - pageSize
+                    - total
+                    - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./shared.yaml#/components/schemas/VenueAdminVO
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: keyword
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 10
+    post:
+      summary: 创建场地（仅系统管理员）
+      operationId: adminCreateVenue
+      tags:
+      - admin-venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/VenueDetail
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/VenueUpsert
+  /admin/venues/{id}:
+    get:
+      summary: 管理端场地详情
+      operationId: adminGetVenue
+      tags:
+      - admin-venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/VenueAdminVO
+                  traceId:
+                    type: string
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+    put:
+      summary: 修改场地基础信息与规则
+      operationId: adminUpdateVenue
+      tags:
+      - admin-venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/VenueAdminVO
+                  traceId:
+                    type: string
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/VenueUpsert
+  /admin/venues/{id}/managers:
+    put:
+      summary: 分配场地负责人（仅系统管理员，自动授予/回收场管角色）
+      operationId: adminSetVenueManagers
+      tags:
+      - admin-venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/ManagersView
+                  traceId:
+                    type: string
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/ManagersPut
+  /admin/venues/{id}/status:
+    patch:
+      summary: 修改场地开放状态
+      operationId: adminChangeVenueStatus
+      tags:
+      - admin-venue
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/VenueAdminVO
+                  traceId:
+                    type: string
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/StatusVenuePatch
+  /admin/venues/{id}/slots:
+    get:
+      summary: 查询管理端时段（≤31 天）
+      operationId: adminListSlots
+      tags:
+      - admin-slot
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: ./shared.yaml#/components/schemas/SlotAdminVO
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      - name: startDate
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: endDate
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+  /admin/slots/batch:
+    post:
+      summary: 批量生成具体日期时段
+      operationId: adminBatchCreateSlots
+      tags:
+      - admin-slot
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/SlotBatchResult
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/SlotBatchRequest
+  /admin/slots/{id}:
+    put:
+      summary: 修改单个时段窗口与容量
+      operationId: adminUpdateSlot
+      tags:
+      - admin-slot
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/SlotAdminVO
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/SlotUpdate
+  /admin/slots/{id}/status:
+    patch:
+      summary: 开启/关闭时段
+      operationId: adminChangeSlotStatus
+      tags:
+      - admin-slot
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/SlotAdminVO
+                  traceId:
+                    type: string
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/SlotStatusPatch
+  /admin/users:
+    get:
+      summary: 用户分页列表（仅系统管理员）
+      operationId: adminListUsers
+      tags:
+      - admin-user
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                    - items
+                    - page
+                    - pageSize
+                    - total
+                    - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./shared.yaml#/components/schemas/UserAdminVO
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: keyword
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: role
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - USER
+          - VENUE_ADMIN
+          - SYSTEM_ADMIN
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - DISABLED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 10
+  /admin/users/{id}/status:
+    patch:
+      summary: 启用/禁用用户（仅系统管理员）
+      operationId: adminChangeUserStatus
+      tags:
+      - admin-user
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/UserAdminVO
+                  traceId:
+                    type: string
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/StatusPatch
+  /admin/users/{id}/roles:
+    put:
+      summary: 设置用户角色（仅系统管理员）
+      operationId: adminSetUserRoles
+      tags:
+      - admin-user
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/UserAdminVO
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/RolesPut
+  /admin/reservations:
+    get:
+      summary: 管理端预约列表
+      operationId: adminListReservations
+      tags:
+      - admin-reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    required:
+                    - items
+                    - page
+                    - pageSize
+                    - total
+                    - totalPages
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./shared.yaml#/components/schemas/ReservationAdminSummary
+                      page:
+                        type: integer
+                        format: int64
+                      pageSize:
+                        type: integer
+                        format: int64
+                      total:
+                        type: integer
+                        format: int64
+                      totalPages:
+                        type: integer
+                        format: int64
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: venueId
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      - name: bookingDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: keyword
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 10
+  /admin/reservations/{id}:
+    get:
+      summary: 管理端预约详情与审批日志
+      operationId: adminGetReservation
+      tags:
+      - admin-reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/ReservationAdminDetail
+                  traceId:
+                    type: string
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+  /admin/reservations/{id}/approve:
+    post:
+      summary: 审核通过
+      operationId: adminApproveReservation
+      tags:
+      - admin-reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/ReservationAdminDetail
+                  traceId:
+                    type: string
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/ApproveRequest
+  /admin/reservations/{id}/reject:
+    post:
+      summary: 审核拒绝（释放名额）
+      operationId: adminRejectReservation
+      tags:
+      - admin-reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/ReservationAdminDetail
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/CancelReasonRequest
+  /admin/reservations/{id}/cancel:
+    post:
+      summary: 管理员强制取消（释放名额）
+      operationId: adminForceCancelReservation
+      tags:
+      - admin-reservation
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/ReservationAdminDetail
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/CancelReasonRequest

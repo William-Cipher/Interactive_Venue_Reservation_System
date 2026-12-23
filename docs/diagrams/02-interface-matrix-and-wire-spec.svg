@@ -1,0 +1,497 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="4188" viewBox="0 0 1800 4188" role="img" aria-labelledby="svgTitle svgDesc">
+<title id="svgTitle">02 · 四人接口矩阵与全局通信协议</title>
+<desc id="svgDesc">展示 A、B、C、D 两两之间的运行时接口和协作接口，以及响应包装、分页、ID、时间、JWT、角色枚举与完整错误码规范。</desc>
+<defs>
+<marker id="m-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1D4ED8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="m-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#0F766E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="m-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#B45309" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="m-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#B91C1C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect x="0" y="0" width="1800" height="4188" fill="#F4F7FB"/>
+<g transform="translate(56,44)">
+<g transform="translate(0.0,0.0)">
+<rect x="0" y="0" width="1688" height="214.0" rx="22" fill="#0F172A"/>
+<text x="34" y="56" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" font-weight="700" fill="#93C5FD">CIVRS · CAMPUS INTERACTIVE VENUE RESERVATION SYSTEM</text>
+<text x="34" y="112" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="40" font-weight="700" fill="#FFFFFF">02 · 四人接口矩阵与全局通信协议</text>
+<text x="34" y="150" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="21" fill="#CBD5E1">同时规定“机器之间怎么调用”和“成员之间怎么交接”；用统一信封、枚举与错误码消除联调歧义</text>
+<rect x="1457.0" y="34" width="197.0" height="36" rx="18" fill="#CCFBF1"/>
+<text x="1555.5" y="58" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F766E">HTTP + 字符串 code</text>
+<rect x="1256.0" y="34" width="191.0" height="36" rx="18" fill="#DBEAFE"/>
+<text x="1351.5" y="58" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#1E3A8A">12 组双向关系全覆盖</text>
+</g>
+<rect x="0" y="258" width="42" height="34" rx="9" fill="#1D4ED8"/>
+<text x="21" y="282" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">01</text>
+<text x="56" y="284" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="28" font-weight="700" fill="#0F172A">4 × 4 跨人接口矩阵</text>
+<text x="1075.0" y="283" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">行 = 提供方（负责交付/答复 SLA），列 = 消费方（负责按契约使用与反馈）</text>
+<line x1="0" y1="302" x2="1688" y2="302" stroke="#94A3B8" stroke-width="1.2"/>
+<g transform="translate(0.0,320.0)">
+<rect x="0" y="0" width="1688" height="571.9" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="20.00" y="22.0" width="187.50" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="31.00" y="49.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" font-weight="700" fill="#0F172A">提供 ↓ / 消费 →</text>
+<rect x="207.50" y="22.0" width="365.13" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="218.50" y="49.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" font-weight="700" fill="#0F172A">A · 后端核心</text>
+<rect x="572.62" y="22.0" width="365.13" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="583.62" y="49.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" font-weight="700" fill="#0F172A">B · 后端扩展</text>
+<rect x="937.75" y="22.0" width="365.13" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="948.75" y="49.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" font-weight="700" fill="#0F172A">C · 前端用户端</text>
+<rect x="1302.87" y="22.0" width="365.13" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1313.87" y="49.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" font-weight="700" fill="#0F172A">D · 管理端与基座</text>
+<rect x="20" y="70.0" width="1648.00" height="132.8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="31.00" y="97.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">A 提供</text>
+<line x1="207.50" y1="70.0" x2="207.50" y2="202.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="218.50" y="97.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[自身分层边界]</text>
+<text x="218.50" y="119.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">Controller → Service → Mapper；禁止跨模块</text>
+<text x="218.50" y="140.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">Mapper；核心 7 表只由 A 写。</text>
+<line x1="572.62" y1="70.0" x2="572.62" y2="202.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="583.62" y="97.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[Java Facade + Event]</text>
+<text x="583.62" y="119.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">ReservationQueryFacade、</text>
+<text x="583.62" y="140.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">VenueAccessFacade、</text>
+<text x="583.62" y="162.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">ReservationCommandFacade；5 类预约状态</text>
+<text x="583.62" y="184.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">事件。</text>
+<line x1="937.75" y1="70.0" x2="937.75" y2="202.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="948.75" y="97.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[REST / JSON]</text>
+<text x="948.75" y="119.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">/auth/*、/venues/*、用户 /reservations/*；</text>
+<text x="948.75" y="140.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">JWT、RBAC、核心枚举与错误码。</text>
+<line x1="1302.87" y1="70.0" x2="1302.87" y2="202.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1313.87" y="97.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[REST / JSON]</text>
+<text x="1313.87" y="119.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">/admin/venues、/admin/venues/*/slots、</text>
+<text x="1313.87" y="140.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">/admin/slots、/admin/users、</text>
+<text x="1313.87" y="162.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">/admin/reservations 审核；version 乐观锁。</text>
+<rect x="20" y="202.8" width="1648.00" height="111.0" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="31.00" y="230.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">B 提供</text>
+<line x1="207.50" y1="202.8" x2="207.50" y2="313.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="218.50" y="230.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[Java SPI]</text>
+<text x="218.50" y="251.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">ReviewQueryFacade（评分汇总、已评预约集</text>
+<text x="218.50" y="273.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">合）；事件消费结果不回写核心表；只读统计视</text>
+<text x="218.50" y="295.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">图查询需求反馈给 A。</text>
+<line x1="572.62" y1="202.8" x2="572.62" y2="313.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="583.62" y="230.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[自身模块边界]</text>
+<text x="583.62" y="251.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">事件转通知落库与幂等键去重；签到编排调 A；</text>
+<text x="583.62" y="273.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">扩展 5 表只由 B 写。</text>
+<line x1="937.75" y1="202.8" x2="937.75" y2="313.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="948.75" y="230.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[REST / JSON + 同源文件]</text>
+<text x="948.75" y="251.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">评价、通知、公告、签到卡查询接口；</text>
+<text x="948.75" y="273.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">/files/{id}/content 同源图片 URL。</text>
+<line x1="1302.87" y1="202.8" x2="1302.87" y2="313.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1313.87" y="230.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[REST / multipart]</text>
+<text x="1313.87" y="251.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">签到 preview/confirm、评价审核、公告管理、</text>
+<text x="1313.87" y="273.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">统计 overview、图片上传；健康检查与 Nginx</text>
+<text x="1313.87" y="295.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">运行约定。</text>
+<rect x="20" y="313.8" width="1648.00" height="111.0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="31.00" y="341.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">C 提供</text>
+<line x1="207.50" y1="313.8" x2="207.50" y2="424.9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="218.50" y="341.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[契约评审与缺陷输入]</text>
+<text x="218.50" y="362.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">core-user/core 相关 OpenAPI 评审意见；字段</text>
+<text x="218.50" y="384.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">/边界值用例；缺陷单附 traceId、脱敏请求体和</text>
+<text x="218.50" y="406.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">期望结果。</text>
+<line x1="572.62" y1="313.8" x2="572.62" y2="424.9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="583.62" y="341.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[契约评审与验收]</text>
+<text x="583.62" y="362.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">ext 用户侧接口评审；未读轮询、分页和通知跳</text>
+<text x="583.62" y="384.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">转验收；互动/通知缺陷附 traceId。</text>
+<line x1="937.75" y1="313.8" x2="937.75" y2="424.9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="948.75" y="341.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[自身私有边界]</text>
+<text x="948.75" y="362.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">modules/portal/** 由 C 独占维护；公共能力只</text>
+<text x="948.75" y="384.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">经 @/shared 获取；不改 admin 目录。</text>
+<line x1="1302.87" y1="313.8" x2="1302.87" y2="424.9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1313.87" y="341.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[TS 导出与测试场景]</text>
+<text x="1313.87" y="362.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">portal/index.ts 导出 portalRoutes；公共组件</text>
+<text x="1313.87" y="384.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">需求或 PR；e2e/portal 用户主流程测试文件与</text>
+<text x="1313.87" y="406.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">测试数据。</text>
+<rect x="20" y="424.9" width="1648.00" height="111.0" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="31.00" y="452.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">D 提供</text>
+<line x1="207.50" y1="424.9" x2="207.50" y2="535.9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="218.50" y="452.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[契约评审与权限测试]</text>
+<text x="218.50" y="473.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">core-admin 管理契约评审；角色/场地归属权限</text>
+<text x="218.50" y="495.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">矩阵测试数据；审核流程 E2E 结果与问题反馈。</text>
+<line x1="572.62" y1="424.9" x2="572.62" y2="535.9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="583.62" y="452.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[契约评审与网关验收]</text>
+<text x="583.62" y="473.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">上传/统计/签到契约评审；审核与核验用例；</text>
+<text x="583.62" y="495.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">Nginx /api/ 代理、文件大小限制与 SPA 回退验</text>
+<text x="583.62" y="517.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">收反馈。</text>
+<line x1="937.75" y1="424.9" x2="937.75" y2="535.9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="948.75" y="452.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[TS / UI 公共基座]</text>
+<text x="948.75" y="473.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">@/shared barrel 全部导出：http、ApiError、</text>
+<text x="948.75" y="495.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">useAuthStore、RouteMeta、StatusTag、通用</text>
+<text x="948.75" y="517.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">组件、UI Token 与生成类型。</text>
+<line x1="1302.87" y1="424.9" x2="1302.87" y2="535.9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1313.87" y="452.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">[自身合并边界]</text>
+<text x="1313.87" y="473.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">modules/admin/** 与 shared 合并管理；</text>
+<text x="1313.87" y="495.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">Playwright runner 与权限矩阵框架；汇总</text>
+<text x="1313.87" y="517.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">portal/admin 公开路由。</text>
+</g>
+<rect x="0" y="927.9200000000001" width="42" height="34" rx="9" fill="#1D4ED8"/>
+<text x="21" y="951.9200000000001" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">02</text>
+<text x="56" y="953.9200000000001" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="28" font-weight="700" fill="#0F172A">统一响应信封、认证与数据格式</text>
+<text x="1342.0" y="952.9200000000001" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">不再混用数值 code=0 和字符串业务错误码</text>
+<line x1="0" y1="971.9200000000001" x2="1688" y2="971.9200000000001" stroke="#94A3B8" stroke-width="1.2"/>
+<g transform="translate(0.0,989.9)">
+<rect x="0" y="0" width="832.0" height="530.7" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 814.0 Q 832.0 0 832.0 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#15803D"/>
+<text x="24" y="51" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">成功响应（HTTP 2xx，MVP 统一 200）</text>
+
+<text x="24" y="90" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">前端 http&lt;T&gt; 只把 data 字段返回给调用方</text>
+<line x1="24" y1="100" x2="808.0" y2="100" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24" y="108" width="784.0" height="298.4" rx="10" fill="#0F172A"/>
+<text x="40" y="142.0" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">{</text>
+<text x="40" y="168.6" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">  &quot;code&quot;: &quot;OK&quot;,</text>
+<text x="40" y="195.3" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">  &quot;message&quot;: &quot;success&quot;,</text>
+<text x="40" y="221.9" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">  &quot;data&quot;: {</text>
+<text x="40" y="248.6" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">    &quot;id&quot;: &quot;10240001&quot;,</text>
+<text x="40" y="275.2" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">    &quot;status&quot;: &quot;PENDING&quot;,</text>
+<text x="40" y="301.8" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">    &quot;version&quot;: 0</text>
+<text x="40" y="328.5" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">  },</text>
+<text x="40" y="355.1" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">  &quot;traceId&quot;: &quot;7f3a9c2e81d44b0c9a&quot;</text>
+<text x="40" y="381.8" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">}</text>
+<rect x="24" y="420.4" width="784.0" height="76.3" rx="10" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+<rect x="24" y="420.4" width="5" height="76.3" rx="2.5" fill="#0F766E"/>
+<text x="48" y="451.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">所有成功业务接口均返回包装体（包括取消、已读、审核等动作），不使用 204 No Content；因此</text>
+<text x="48" y="475.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">前端解析规则唯一。</text>
+</g>
+<g transform="translate(856.0,989.9)">
+<rect x="0" y="0" width="832.0" height="504.0" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 814.0 Q 832.0 0 832.0 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#B91C1C"/>
+<text x="24" y="51" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">失败响应（非 2xx HTTP 状态码）</text>
+
+<text x="24" y="90" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">业务 code 使用稳定英文大写下划线字符串</text>
+<line x1="24" y1="100" x2="808.0" y2="100" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24" y="108" width="784.0" height="271.8" rx="10" fill="#0F172A"/>
+<text x="40" y="142.0" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">{</text>
+<text x="40" y="168.6" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">  &quot;code&quot;: &quot;SLOT_FULL&quot;,</text>
+<text x="40" y="195.3" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">  &quot;message&quot;: &quot;所选时段剩余名额不足&quot;,</text>
+<text x="40" y="221.9" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">  &quot;data&quot;: null,</text>
+<text x="40" y="248.6" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">  &quot;traceId&quot;: &quot;7f3a9c2e81d44b0c9a&quot;,</text>
+<text x="40" y="275.2" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">  &quot;fieldErrors&quot;: [</text>
+<text x="40" y="301.8" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">    { &quot;field&quot;: &quot;peopleCount&quot;, &quot;reason&quot;: &quot;最多可约 3 人&quot; }</text>
+<text x="40" y="328.5" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">  ]</text>
+<text x="40" y="355.1" font-family="Consolas,'Microsoft YaHei',monospace" font-size="18" fill="#E2E8F0" xml:space="preserve">}</text>
+<rect x="24" y="393.76" width="784.0" height="76.3" rx="10" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<rect x="24" y="393.76" width="5" height="76.3" rx="2.5" fill="#B91C1C"/>
+<text x="48" y="424.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">fieldErrors 仅参数校验失败（400 VALIDATION_FAILED）或人数越界时返回；其余错误 data 固定</text>
+<text x="48" y="448.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">为 null，绝不混装业务数据。</text>
+</g>
+<g transform="translate(0.0,1544.6)">
+<rect x="0" y="0" width="832.0" height="631.8" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 814.0 Q 832.0 0 832.0 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#1D4ED8"/>
+<text x="24" y="51" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">传输、认证与登录态约定</text>
+
+<line x1="24" y1="73" x2="808.0" y2="73" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24.00" y="81.0" width="208.93" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="107.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">项目</text>
+<rect x="232.93" y="81.0" width="575.07" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="107.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">冻结规则</text>
+<rect x="24" y="129.0" width="784.00" height="66.2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="155.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">Base URL 与代理</text>
+<line x1="232.93" y1="129.0" x2="232.93" y2="195.2" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="155.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">统一 /api/v1；开发 Vite 将 /api 代理至 http://localhost:8080；生产同</text>
+<text x="243.93" y="178.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">源由 Nginx 代理 /api/。前端只配 VITE_API_BASE_URL=/api/v1。</text>
+<rect x="24" y="195.2" width="784.00" height="89.4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="221.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">请求认证</text>
+<line x1="232.93" y1="195.2" x2="232.93" y2="284.6" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="221.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">请求头 Authorization: Bearer &lt;accessToken&gt;；登录有效期</text>
+<text x="243.93" y="244.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">expiresIn=7200 秒。MVP 不实现服务端注销接口，前端退出即删除</text>
+<text x="243.93" y="267.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">token 与 auth store。</text>
+<rect x="24" y="284.6" width="784.00" height="66.2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="310.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">localStorage 与恢复</text>
+<line x1="232.93" y1="284.6" x2="232.93" y2="350.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="310.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">仅持久化一个键 civrs.token；CurrentUser 不缓存到 localStorage 作为</text>
+<text x="243.93" y="333.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">权威，应用启动有 token 时调用 /auth/me 拉取最新角色与账号状态。</text>
+<rect x="24" y="350.8" width="784.00" height="89.4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="377.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">401 处理边界</text>
+<line x1="232.93" y1="350.8" x2="232.93" y2="440.2" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="377.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">http 拦截器遇 401：若路径不是 /auth/login 或 /auth/register，清登录</text>
+<text x="243.93" y="400.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">态并跳 /login?redirect=&lt;安全路径&gt;；登录密码错误在登录页原地展示</text>
+<text x="243.93" y="423.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">，不触发循环跳转。</text>
+<rect x="24" y="440.2" width="784.00" height="66.2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="466.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">公开接口白名单</text>
+<line x1="232.93" y1="440.2" x2="232.93" y2="506.4" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="466.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">POST /auth/register、POST /auth/login、GET /files/{id}/content、</text>
+<text x="243.93" y="489.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">GET /health 不需要 JWT；其余接口全部需要登录并校验账号 ACTIVE。</text>
+<rect x="24" y="506.4" width="784.00" height="89.4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="532.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">图片 URL 规则</text>
+<line x1="232.93" y1="506.4" x2="232.93" y2="595.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="532.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">接口中的 coverUrl、imageUrls 直接给同源相对路径</text>
+<text x="243.93" y="555.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">/api/v1/files/{fileId}/content；前端不做主机名拼接。图片 content 公</text>
+<text x="243.93" y="578.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">开读是因为浏览器图片标签不带 Bearer 请求头。</text>
+</g>
+<g transform="translate(856.0,1544.6)">
+<rect x="0" y="0" width="832.0" height="678.0" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 814.0 Q 832.0 0 832.0 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#0F766E"/>
+<text x="24" y="51" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">ID、分页、时间、版本与路由跳转</text>
+
+<line x1="24" y1="73" x2="808.0" y2="73" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24.00" y="81.0" width="208.93" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="107.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">项目</text>
+<rect x="232.93" y="81.0" width="575.07" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="107.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">冻结规则</text>
+<rect x="24" y="129.0" width="784.00" height="89.4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="155.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">ID 序列化</text>
+<line x1="232.93" y1="129.0" x2="232.93" y2="218.4" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="155.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">MySQL BIGINT / Java Long 在所有 HTTP JSON 字段中序列化为字符串</text>
+<text x="243.93" y="178.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">（如 &quot;10240001&quot;）；前端 TypeScript ID 类型统一为 string，禁止</text>
+<text x="243.93" y="201.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">parseInt。</text>
+<rect x="24" y="218.4" width="784.00" height="89.4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="244.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">分页请求与返回</text>
+<line x1="232.93" y1="218.4" x2="232.93" y2="307.7" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="244.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">入参固定 page（从 1 开始，默认 1）、pageSize（默认 10，最大 100</text>
+<text x="243.93" y="267.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">）；返回固定 {items, page, pageSize, total, totalPages}，不使用</text>
+<text x="243.93" y="290.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">MyBatis-Plus 原始 records/current/size。</text>
+<rect x="24" y="307.7" width="784.00" height="89.4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="333.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">日期与时间</text>
+<line x1="232.93" y1="307.7" x2="232.93" y2="397.1" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="333.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">时区统一 Asia/Shanghai（JVM、MySQL、Jackson 一致）：日期</text>
+<text x="243.93" y="357.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">YYYY-MM-DD，时段 HH:mm:ss，时间点为带偏移 ISO 8601，如</text>
+<text x="243.93" y="380.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">2026-12-23T14:00:00+08:00。</text>
+<rect x="24" y="397.1" width="784.00" height="66.2" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="423.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">服务端时间基准</text>
+<line x1="232.93" y1="397.1" x2="232.93" y2="463.3" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="423.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">时段查询、签到卡与签到预览额外返回 serverTime；前端判断倒计时和</text>
+<text x="243.93" y="446.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">窗口展示以服务端时间校准，提交时后端时间仍为准。</text>
+<rect x="24" y="463.3" width="784.00" height="89.4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="489.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">乐观锁 version</text>
+<line x1="232.93" y1="463.3" x2="232.93" y2="552.7" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="489.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">所有可并发修改的资源（场地、时段、预约、用户、评价、公告）携带整</text>
+<text x="243.93" y="512.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">数 version；审核/取消/签到/PUT/PATCH 写请求必须回传 version，成</text>
+<text x="243.93" y="535.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">功后使用响应中的新 version。</text>
+<rect x="24" y="552.7" width="784.00" height="89.4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="578.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">redirect 与跳转</text>
+<line x1="232.93" y1="552.7" x2="232.93" y2="642.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="243.93" y="578.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">登录回跳只接受以单个 / 开头且不以 // 开头的相对路径，否则默认跳 /（</text>
+<text x="243.93" y="602.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">或 /admin）；通知 bizType=&#x27;RESERVATION&#x27; 时跳</text>
+<text x="243.93" y="625.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">/reservations/{bizId}。</text>
+</g>
+<rect x="0" y="2260.64" width="42" height="34" rx="9" fill="#1D4ED8"/>
+<text x="21" y="2284.64" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">03</text>
+<text x="56" y="2286.64" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="28" font-weight="700" fill="#0F172A">角色、身份与核心枚举字典</text>
+<text x="1208.0" y="2285.64" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">学生/教师身份与 RBAC 权限分离，避免四角色判断散落前端</text>
+<line x1="0" y1="2304.64" x2="1688" y2="2304.64" stroke="#94A3B8" stroke-width="1.2"/>
+<g transform="translate(0.0,2322.6)">
+<rect x="0" y="0" width="832.0" height="808.6" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 814.0 Q 832.0 0 832.0 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#1D4ED8"/>
+<text x="24" y="46" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">用户、场地、时段与审核枚举</text>
+
+<line x1="24" y1="68" x2="808.0" y2="68" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24.00" y="76.0" width="238.78" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="102.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">字段 / 枚举名</text>
+<rect x="262.78" y="76.0" width="545.22" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="102.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">允许值与精确语义</text>
+<rect x="24" y="124.0" width="784.00" height="112.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="150.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">RBAC roles（数组）</text>
+<line x1="262.78" y1="124.0" x2="262.78" y2="236.5" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="150.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">USER（学生/教师默认角色，拥有预约权限）｜VENUE_ADMIN（负</text>
+<text x="273.78" y="173.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">责场地的审核/运营权限，范围由 venue_manager 决定）｜</text>
+<text x="273.78" y="196.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">SYSTEM_ADMIN（全局系统管理权限）。管理员若也需要普通预约</text>
+<text x="273.78" y="219.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">，可同时拥有 USER。</text>
+<rect x="24" y="236.5" width="784.00" height="89.4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="262.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">campusIdentity（档案属性</text>
+<text x="35.00" y="285.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">）</text>
+<line x1="262.78" y1="236.5" x2="262.78" y2="325.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="262.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">STUDENT｜TEACHER。只记录校园身份，不直接充当 Spring</text>
+<text x="273.78" y="285.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">Security 权限；注册时客户端只能传这一项，不能传 roles，服务端固</text>
+<text x="273.78" y="308.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">定赋予 USER。</text>
+<rect x="24" y="325.8" width="784.00" height="66.2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="352.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">账号 status</text>
+<line x1="262.78" y1="325.8" x2="262.78" y2="392.1" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="352.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">ACTIVE｜DISABLED。每次认证请求校验账号状态，被禁用后已有</text>
+<text x="273.78" y="375.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">JWT 立即不可继续调用业务接口。</text>
+<rect x="24" y="392.1" width="784.00" height="89.4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="418.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">venue status</text>
+<line x1="262.78" y1="392.1" x2="262.78" y2="481.4" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="418.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">OPEN（正常开放，可预约）｜MAINTENANCE（维护中，用户列表</text>
+<text x="273.78" y="441.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">可见但不可预约）｜CLOSED（关闭，不在用户默认列表展示）。系</text>
+<text x="273.78" y="464.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">统不做场地物理删除。</text>
+<rect x="24" y="481.4" width="784.00" height="112.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="507.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">用户端 slot 展示状态</text>
+<line x1="262.78" y1="481.4" x2="262.78" y2="593.9" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="507.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">AVAILABLE（开放且 remaining&gt;0 且在时间窗内）｜FULL（</text>
+<text x="273.78" y="530.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">remaining=0）｜CLOSED（时段关闭或场地非 OPEN）｜</text>
+<text x="273.78" y="553.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">BOOKING_CLOSED（未过时段但已过预订截止时间，如超过</text>
+<text x="273.78" y="577.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">maxAdvanceDays 规则边界/临近开始截止）。</text>
+<rect x="24" y="593.9" width="784.00" height="66.2" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="620.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">管理端 slot status</text>
+<line x1="262.78" y1="593.9" x2="262.78" y2="660.2" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="620.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">OPEN｜CLOSED。管理端另返回 capacity、reservedCount、</text>
+<text x="273.78" y="643.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">remaining 与 version，与展示状态枚举分开。</text>
+<rect x="24" y="660.2" width="784.00" height="112.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="686.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">评价与公告状态</text>
+<line x1="262.78" y1="660.2" x2="262.78" y2="772.6" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="686.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">Review：PUBLISHED（公开可见，计入均分）｜HIDDEN（管理端</text>
+<text x="273.78" y="709.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">隐藏，公开列表与均分均排除）。Announcement：DRAFT｜</text>
+<text x="273.78" y="732.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">PUBLISHED｜OFFLINE，用户端只读当前在 startAt~endAt 内的</text>
+<text x="273.78" y="755.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">PUBLISHED。</text>
+</g>
+<g transform="translate(856.0,2322.6)">
+<rect x="0" y="0" width="832.0" height="765.5" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<path d="M 18 0 H 814.0 Q 832.0 0 832.0 18 V 7 H 0 V 18 Q 0 0 18 0 Z" fill="#0F766E"/>
+<text x="24" y="46" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="26" font-weight="700" fill="#0F172A">预约状态、允许动作与通知枚举</text>
+
+<line x1="24" y1="68" x2="808.0" y2="68" stroke="#CBD5E1" stroke-width="1"/>
+<rect x="24.00" y="76.0" width="238.78" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="102.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">字段 / 枚举名</text>
+<rect x="262.78" y="76.0" width="545.22" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="102.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" font-weight="700" fill="#0F172A">允许值与精确语义</text>
+<rect x="24" y="124.0" width="784.00" height="112.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="150.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">ReservationStatus（7 态）</text>
+<line x1="262.78" y1="124.0" x2="262.78" y2="236.5" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="150.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">PENDING（待审核）｜APPROVED（已通过、待签到）｜REJECTED</text>
+<text x="273.78" y="173.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">（已拒绝）｜CANCELLED（已取消）｜CHECKED_IN（已签到、时</text>
+<text x="273.78" y="196.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">段进行中）｜COMPLETED（已完成）｜EXPIRED（已过期：到开始</text>
+<text x="273.78" y="219.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">未审或到结束未签到）。</text>
+<rect x="24" y="236.5" width="784.00" height="89.4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="262.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">终态集合</text>
+<line x1="262.78" y1="236.5" x2="262.78" y2="325.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="262.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">REJECTED、CANCELLED、EXPIRED、COMPLETED 均为终态，不允</text>
+<text x="273.78" y="285.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">许再次调用审核/取消/签到接口；后三个非完成终态对应名额释放，</text>
+<text x="273.78" y="308.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">COMPLETED 保留核销人数。</text>
+<rect x="24" y="325.8" width="784.00" height="89.4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="352.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">allowedActions（服务端算</text>
+<text x="35.00" y="375.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">）</text>
+<line x1="262.78" y1="325.8" x2="262.78" y2="415.2" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="352.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">数组元素只允许 CANCEL、VIEW_CHECKIN、CREATE_REVIEW。C</text>
+<text x="273.78" y="375.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">根据该数组渲染按钮：CANCEL→取消按钮；VIEW_CHECKIN→签到</text>
+<text x="273.78" y="398.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">卡入口；CREATE_REVIEW→去评价按钮。写接口仍会二次校验。</text>
+<rect x="24" y="415.2" width="784.00" height="112.5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="441.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">个人通知 type（5 种）</text>
+<line x1="262.78" y1="415.2" x2="262.78" y2="527.7" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="441.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">RESERVATION_APPROVED｜RESERVATION_REJECTED｜</text>
+<text x="273.78" y="464.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">RESERVATION_CANCELLED｜RESERVATION_EXPIRED｜</text>
+<text x="273.78" y="487.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">CHECKIN_SUCCESS。原方案的 SYSTEM 个人类型移出 MVP（公共</text>
+<text x="273.78" y="510.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">通知走公告）。</text>
+<rect x="24" y="527.7" width="784.00" height="89.4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="553.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">通知关联字段</text>
+<line x1="262.78" y1="527.7" x2="262.78" y2="617.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="553.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">bizType：&#x27;RESERVATION&#x27; 或 null；当 bizType=&#x27;RESERVATION&#x27;</text>
+<text x="273.78" y="577.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">时 bizId 必为预约 ID 字符串，其余情况两者均为 null。字段 title、</text>
+<text x="273.78" y="600.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">content 由 B 生成完整可读文本，前端直接展示。</text>
+<rect x="24" y="617.0" width="784.00" height="112.5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="643.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">时段查询时间边界</text>
+<line x1="262.78" y1="617.0" x2="262.78" y2="729.5" stroke="#CBD5E1" stroke-width="1"/>
+<text x="273.78" y="643.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">可预订规则默认：maxAdvanceDays=14、</text>
+<text x="273.78" y="666.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">cancelBeforeMinutes=60、maxPeoplePerBooking=min(50, 场地</text>
+<text x="273.78" y="689.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">容量)。日期超过 maxAdvanceDays 或未开放排期时接口返回空列表</text>
+<text x="273.78" y="712.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#0F172A">或对应不可用原因，创建时后端终裁。</text>
+</g>
+<rect x="0" y="3169.2799999999997" width="42" height="34" rx="9" fill="#1D4ED8"/>
+<text x="21" y="3193.2799999999997" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="20" font-weight="700" fill="#FFFFFF">04</text>
+<text x="56" y="3195.2799999999997" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="28" font-weight="700" fill="#0F172A">HTTP 状态码与业务错误码总表</text>
+<text x="1111.0" y="3194.2799999999997" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">前端依据 HTTP status 决定通用动作，依据 code 决定页面级精细化处理</text>
+<line x1="0" y1="3213.2799999999997" x2="1688" y2="3213.2799999999997" stroke="#94A3B8" stroke-width="1.2"/>
+<g transform="translate(0.0,3231.3)">
+<rect x="0" y="0" width="1688" height="810.0" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="24.00" y="22.0" width="116.59" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="47.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" font-weight="700" fill="#0F172A">HTTP 状态</text>
+<rect x="140.59" y="22.0" width="446.92" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="151.59" y="47.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" font-weight="700" fill="#0F172A">业务 code（字符串）</text>
+<rect x="587.51" y="22.0" width="505.21" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="598.51" y="47.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" font-weight="700" fill="#0F172A">触发场景</text>
+<rect x="1092.72" y="22.0" width="571.28" height="48.0" fill="#E6EEF8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1103.72" y="47.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" font-weight="700" fill="#0F172A">前端统一 / 页面处理规范</text>
+<rect x="24" y="70.0" width="1640.00" height="63.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="95.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">400</text>
+<line x1="140.59" y1="70.0" x2="140.59" y2="133.5" stroke="#CBD5E1" stroke-width="1"/>
+<text x="151.59" y="95.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">VALIDATION_FAILED、</text>
+<text x="151.59" y="117.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">INVALID_CREDENTIAL_PAYLOAD、BAD_REQUEST</text>
+<line x1="587.51" y1="70.0" x2="587.51" y2="133.5" stroke="#CBD5E1" stroke-width="1"/>
+<text x="598.51" y="95.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">字段格式/长度/范围校验失败；二维码 qrPayload 不是合法 JSON</text>
+<text x="598.51" y="117.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">或缺少 v=1 的 reservationId；请求体结构错误</text>
+<line x1="1092.72" y1="70.0" x2="1092.72" y2="133.5" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1103.72" y="95.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">有 fieldErrors 时映射到对应表单项下方提示；其他显示 message。修正参数</text>
+<text x="1103.72" y="117.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">前不自动重试</text>
+<rect x="24" y="133.5" width="1640.00" height="85.3" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="158.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">401</text>
+<line x1="140.59" y1="133.5" x2="140.59" y2="218.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="151.59" y="158.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">UNAUTHORIZED、BAD_CREDENTIALS、</text>
+<text x="151.59" y="180.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">ACCOUNT_DISABLED（或按 403 统一）</text>
+<line x1="587.51" y1="133.5" x2="587.51" y2="218.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="598.51" y="158.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">token 缺失/过期（UNAUTHORIZED）；登录账号或密码错误（</text>
+<text x="598.51" y="180.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">BAD_CREDENTIALS）。账号被禁用建议返回 403</text>
+<text x="598.51" y="202.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">ACCOUNT_DISABLED 以便与未登录区分</text>
+<line x1="1092.72" y1="133.5" x2="1092.72" y2="218.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1103.72" y="158.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">除登录/注册接口外，401 清 token 跳登录并保留安全 redirect；</text>
+<text x="1103.72" y="180.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">BAD_CREDENTIALS 在登录表单原地展示；禁用账号提示联系管理员</text>
+<rect x="24" y="218.8" width="1640.00" height="63.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="244.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">403</text>
+<line x1="140.59" y1="218.8" x2="140.59" y2="282.3" stroke="#CBD5E1" stroke-width="1"/>
+<text x="151.59" y="244.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">FORBIDDEN、VENUE_SCOPE_FORBIDDEN、</text>
+<text x="151.59" y="265.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">ACCOUNT_DISABLED</text>
+<line x1="587.51" y1="218.8" x2="587.51" y2="282.3" stroke="#CBD5E1" stroke-width="1"/>
+<text x="598.51" y="244.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">角色不具备接口权限；场管操作非本人负责的场地；账号状态为</text>
+<text x="598.51" y="265.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">DISABLED</text>
+<line x1="1092.72" y1="218.8" x2="1092.72" y2="282.3" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1103.72" y="244.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">403 不清除 token、不跳登录页（与 401 严格区分）；显示无权限提示或</text>
+<text x="1103.72" y="265.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">403 结果页</text>
+<rect x="24" y="282.3" width="1640.00" height="63.5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="307.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">404</text>
+<line x1="140.59" y1="282.3" x2="140.59" y2="345.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="151.59" y="307.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">RESOURCE_NOT_FOUND（含预约/场地/时段/文件不存在</text>
+<text x="151.59" y="329.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">）</text>
+<line x1="587.51" y1="282.3" x2="587.51" y2="345.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="598.51" y="307.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">资源确实不存在；普通用户访问他人预约或签到卡；越权路径防枚举</text>
+<text x="598.51" y="329.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">统一处理</text>
+<line x1="1092.72" y1="282.3" x2="1092.72" y2="345.8" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1103.72" y="307.5" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">页面展示 404 空态或返回列表按钮；不弹出“系统异常”；图片 404 显示默</text>
+<text x="1103.72" y="329.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">认占位图</text>
+<rect x="24" y="345.8" width="1640.00" height="128.8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="371.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">409（账号与</text>
+<text x="35.00" y="392.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">名额）</text>
+<line x1="140.59" y1="345.8" x2="140.59" y2="474.6" stroke="#CBD5E1" stroke-width="1"/>
+<text x="151.59" y="371.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">ACCOUNT_ALREADY_EXISTS、</text>
+<text x="151.59" y="392.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">CAMPUS_ID_ALREADY_EXISTS、SLOT_FULL、</text>
+<text x="151.59" y="414.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">SLOT_UNAVAILABLE、BOOKING_WINDOW_CLOSED、</text>
+<text x="151.59" y="436.3" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">DUPLICATE_ACTIVE_RESERVATION、</text>
+<text x="151.59" y="458.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">SLOT_TIME_INVALID</text>
+<line x1="587.51" y1="345.8" x2="587.51" y2="474.6" stroke="#CBD5E1" stroke-width="1"/>
+<text x="598.51" y="371.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">账号/学号重复；时段余量不足；时段关闭或场地维护；不在提前预</text>
+<text x="598.51" y="392.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">订时间窗内；本人已有同时段有效单；slotId 与</text>
+<text x="598.51" y="414.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">venueId/bookingDate 不匹配</text>
+<line x1="1092.72" y1="345.8" x2="1092.72" y2="474.6" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1103.72" y="371.0" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">SLOT_FULL 保留表单已填 purpose/peopleCount 并自动刷新时段列表；</text>
+<text x="1103.72" y="392.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">DUPLICATE_ACTIVE_RESERVATION 提供“查看我的预约”跳转</text>
+<rect x="24" y="474.6" width="1640.00" height="150.6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="499.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">409（状态与</text>
+<text x="35.00" y="521.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">并发）</text>
+<line x1="140.59" y1="474.6" x2="140.59" y2="625.2" stroke="#CBD5E1" stroke-width="1"/>
+<text x="151.59" y="499.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">RESERVATION_STATE_INVALID、VERSION_CONFLICT、</text>
+<text x="151.59" y="521.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">IDEMPOTENCY_KEY_REUSED、SLOT_OVERLAP、</text>
+<text x="151.59" y="543.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">SLOT_CAPACITY_TOO_SMALL、</text>
+<text x="151.59" y="565.1" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">SLOT_HAS_ACTIVE_RESERVATIONS、</text>
+<text x="151.59" y="586.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">VENUE_HAS_ACTIVE_RESERVATIONS、</text>
+<text x="151.59" y="608.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">SLOT_ALREADY_STARTED</text>
+<line x1="587.51" y1="474.6" x2="587.51" y2="625.2" stroke="#CBD5E1" stroke-width="1"/>
+<text x="598.51" y="499.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">状态机不允许当前动作；version 过期；同一幂等键传了不同请求体</text>
+<text x="598.51" y="521.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">；时段重叠/容量小于已占/存在有效预约禁止关闭/已开始不可改</text>
+<line x1="1092.72" y1="474.6" x2="1092.72" y2="625.2" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1103.72" y="499.8" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">VERSION_CONFLICT 重新拉取最新详情并让用户复核后重新点击，绝不自动</text>
+<text x="1103.72" y="521.6" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">重放写请求；IDEMPOTENCY_KEY_REUSED 重新生成表单键</text>
+<rect x="24" y="625.2" width="1640.00" height="85.3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="650.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">409（签到评</text>
+<text x="35.00" y="672.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">价权限）</text>
+<line x1="140.59" y1="625.2" x2="140.59" y2="710.5" stroke="#CBD5E1" stroke-width="1"/>
+<text x="151.59" y="650.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">CHECKIN_WINDOW_INVALID、CHECKIN_DUPLICATE、</text>
+<text x="151.59" y="672.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">REVIEW_NOT_ALLOWED、REVIEW_ALREADY_EXISTS、</text>
+<text x="151.59" y="693.9" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">LAST_SYSTEM_ADMIN</text>
+<line x1="587.51" y1="625.2" x2="587.51" y2="710.5" stroke="#CBD5E1" stroke-width="1"/>
+<text x="598.51" y="650.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">不在签到时间窗内；已签到；非本人或未 COMPLETED 不可评价；</text>
+<text x="598.51" y="672.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">重复评价；移除/禁用最后一个系统管理员</text>
+<line x1="1092.72" y1="625.2" x2="1092.72" y2="710.5" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1103.72" y="650.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">CHECKIN_DUPLICATE 可直接刷新预约详情显示已签到；</text>
+<text x="1103.72" y="672.2" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">REVIEW_ALREADY_EXISTS 刷新 allowedActions 去掉评价入口</text>
+<rect x="24" y="710.5" width="1640.00" height="63.5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="35.00" y="735.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">413 / 429 /</text>
+<text x="35.00" y="757.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">500</text>
+<line x1="140.59" y1="710.5" x2="140.59" y2="774.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="151.59" y="735.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">FILE_TOO_LARGE（413）；LOGIN_RATE_LIMITED（429</text>
+<text x="151.59" y="757.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">）；INTERNAL_ERROR（500）</text>
+<line x1="587.51" y1="710.5" x2="587.51" y2="774.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="598.51" y="735.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">图片超过 5MB（Nginx 上限 10m 保证错误由后端 JSON 返回）；</text>
+<text x="598.51" y="757.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">10 分钟内同 IP+账号登录失败 5 次；未捕获服务异常</text>
+<line x1="1092.72" y1="710.5" x2="1092.72" y2="774.0" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1103.72" y="735.7" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">413 提示选择 ≤5MB 图片；429 读取 Retry-After 秒数倒计时禁用登录按钮</text>
+<text x="1103.72" y="757.4" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="16" fill="#0F172A">；500 展示通用文案并提供复制 traceId 按钮</text>
+</g>
+<line x1="0" y1="4067.2799999999997" x2="1688" y2="4067.2799999999997" stroke="#94A3B8" stroke-width="1"/>
+<text x="0" y="4099.28" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18" fill="#475569">CIVRS · 校园互动场地预约系统 · MVP 架构与接口冻结基线</text>
+<text x="1188.0" y="4099.28" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="17" fill="#475569">专题详图 02 / 共 7 张  |  02-interface-matrix-and-wire-spec.svg</text>
+</g>
+</svg>

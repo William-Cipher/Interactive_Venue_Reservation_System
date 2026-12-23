@@ -1,0 +1,1606 @@
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      required:
+      - code
+      - message
+      - data
+      - traceId
+      - fieldErrors
+      properties:
+        code:
+          type: string
+          example: SLOT_FULL
+        message:
+          type: string
+        data:
+          type: object
+          nullable: true
+          description: 失败时固定为 null
+        traceId:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldErrorItem'
+          nullable: true
+    FieldErrorItem:
+      type: object
+      required:
+      - field
+      - reason
+      properties:
+        field:
+          type: string
+        reason:
+          type: string
+    VenueRules:
+      type: object
+      required:
+      - maxAdvanceDays
+      - cancelBeforeMinutes
+      - maxPeoplePerBooking
+      properties:
+        maxAdvanceDays:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 14
+        cancelBeforeMinutes:
+          type: integer
+          format: int32
+          minimum: 0
+          default: 60
+        maxPeoplePerBooking:
+          type: integer
+          format: int32
+          minimum: 1
+    CurrentUser:
+      type: object
+      required:
+      - id
+      - account
+      - name
+      - campusId
+      - campusIdentity
+      - roles
+      - status
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        account:
+          type: string
+        name:
+          type: string
+        campusId:
+          type: string
+        campusIdentity:
+          type: string
+          enum:
+          - STUDENT
+          - TEACHER
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - USER
+            - VENUE_ADMIN
+            - SYSTEM_ADMIN
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - DISABLED
+    AuthToken:
+      type: object
+      required:
+      - accessToken
+      - tokenType
+      - expiresIn
+      - user
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          format: int64
+          example: 7200
+        user:
+          $ref: '#/components/schemas/CurrentUser'
+    RegisterRequest:
+      type: object
+      required:
+      - account
+      - password
+      - name
+      - campusId
+      - campusIdentity
+      properties:
+        account:
+          type: string
+          pattern: ^[A-Za-z0-9_]{4,32}$
+        password:
+          type: string
+          minLength: 8
+          maxLength: 64
+        name:
+          type: string
+          maxLength: 32
+        campusId:
+          type: string
+          maxLength: 32
+        campusIdentity:
+          type: string
+          enum:
+          - STUDENT
+          - TEACHER
+    LoginRequest:
+      type: object
+      required:
+      - account
+      - password
+      properties:
+        account:
+          type: string
+        password:
+          type: string
+    StatusPatch:
+      type: object
+      required:
+      - status
+      - version
+      properties:
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - DISABLED
+        version:
+          type: integer
+          format: int32
+    RolesPut:
+      type: object
+      required:
+      - roles
+      - version
+      properties:
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - USER
+            - VENUE_ADMIN
+            - SYSTEM_ADMIN
+        version:
+          type: integer
+          format: int32
+    UserAdminVO:
+      type: object
+      required:
+      - id
+      - account
+      - name
+      - campusId
+      - campusIdentity
+      - roles
+      - status
+      - version
+      - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        account:
+          type: string
+        name:
+          type: string
+        campusId:
+          type: string
+        campusIdentity:
+          type: string
+          enum:
+          - STUDENT
+          - TEACHER
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - USER
+            - VENUE_ADMIN
+            - SYSTEM_ADMIN
+        status:
+          type: string
+        version:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+    VenueSummary:
+      type: object
+      required:
+      - id
+      - name
+      - type
+      - location
+      - capacity
+      - coverUrl
+      - status
+      - ratingSummary
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        name:
+          type: string
+        type:
+          type: string
+        location:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+        coverUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+          - OPEN
+          - MAINTENANCE
+          - CLOSED
+        ratingSummary:
+          $ref: '#/components/schemas/RatingSummary'
+    RatingSummary:
+      type: object
+      required:
+      - avgRating
+      - reviewCount
+      properties:
+        avgRating:
+          type: number
+          format: double
+          example: 4.5
+        reviewCount:
+          type: integer
+          format: int64
+    VenueDetail:
+      type: object
+      required:
+      - id
+      - name
+      - type
+      - location
+      - capacity
+      - coverUrl
+      - status
+      - ratingSummary
+      - description
+      - imageUrls
+      - openTime
+      - closeTime
+      - version
+      - rules
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        name:
+          type: string
+        type:
+          type: string
+        location:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+        coverUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+        ratingSummary:
+          $ref: '#/components/schemas/RatingSummary'
+        description:
+          type: string
+        imageUrls:
+          type: array
+          items:
+            type: string
+        openTime:
+          type: string
+          example: 08:00:00
+        closeTime:
+          type: string
+          example: '22:00:00'
+        version:
+          type: integer
+          format: int32
+        rules:
+          $ref: '#/components/schemas/VenueRules'
+    VenueAdminVO:
+      type: object
+      required:
+      - id
+      - name
+      - type
+      - location
+      - capacity
+      - coverUrl
+      - status
+      - ratingSummary
+      - description
+      - imageUrls
+      - openTime
+      - closeTime
+      - version
+      - rules
+      - managerIds
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        name:
+          type: string
+        type:
+          type: string
+        location:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+        coverUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+        ratingSummary:
+          $ref: '#/components/schemas/RatingSummary'
+        description:
+          type: string
+        imageUrls:
+          type: array
+          items:
+            type: string
+        openTime:
+          type: string
+        closeTime:
+          type: string
+        version:
+          type: integer
+          format: int32
+        rules:
+          $ref: '#/components/schemas/VenueRules'
+        managerIds:
+          type: array
+          items:
+            type: string
+            pattern: ^[1-9]\d*$
+    VenueUpsert:
+      type: object
+      required:
+      - name
+      - type
+      - location
+      - capacity
+      - openTime
+      - closeTime
+      - rules
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        type:
+          type: string
+        location:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+          minimum: 1
+        description:
+          type: string
+        coverUrl:
+          type: string
+          nullable: true
+        imageUrls:
+          type: array
+          items:
+            type: string
+        openTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$
+        closeTime:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$
+        rules:
+          $ref: '#/components/schemas/VenueRules'
+        version:
+          type: integer
+          format: int32
+    StatusVenuePatch:
+      type: object
+      required:
+      - status
+      - version
+      properties:
+        status:
+          type: string
+          enum:
+          - OPEN
+          - MAINTENANCE
+          - CLOSED
+        version:
+          type: integer
+          format: int32
+    ManagersPut:
+      type: object
+      required:
+      - managerIds
+      - version
+      properties:
+        managerIds:
+          type: array
+          items:
+            type: string
+            pattern: ^[1-9]\d*$
+        version:
+          type: integer
+          format: int32
+    ManagersView:
+      type: object
+      required:
+      - venueId
+      - managerIds
+      - version
+      properties:
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        managerIds:
+          type: array
+          items:
+            type: string
+            pattern: ^[1-9]\d*$
+        version:
+          type: integer
+          format: int32
+    SlotAvailability:
+      type: object
+      required:
+      - slotId
+      - startTime
+      - endTime
+      - capacity
+      - remaining
+      - maxBookablePeople
+      - status
+      properties:
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        startTime:
+          type: string
+        endTime:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+        remaining:
+          type: integer
+          format: int32
+        maxBookablePeople:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - AVAILABLE
+          - FULL
+          - CLOSED
+          - BOOKING_CLOSED
+    SlotDayView:
+      type: object
+      required:
+      - date
+      - serverTime
+      - items
+      properties:
+        date:
+          type: string
+        serverTime:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlotAvailability'
+    SlotAdminVO:
+      type: object
+      required:
+      - id
+      - venueId
+      - bookingDate
+      - startTime
+      - endTime
+      - capacity
+      - reservedCount
+      - remaining
+      - status
+      - version
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+        reservedCount:
+          type: integer
+          format: int32
+        remaining:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - OPEN
+          - CLOSED
+        version:
+          type: integer
+          format: int32
+    WindowItem:
+      type: object
+      required:
+      - startTime
+      - endTime
+      - capacity
+      properties:
+        startTime:
+          type: string
+          pattern: ^\d{2}:\d{2}:\d{2}$
+        endTime:
+          type: string
+          pattern: ^\d{2}:\d{2}:\d{2}$
+        capacity:
+          type: integer
+          format: int32
+          minimum: 1
+    SlotBatchRequest:
+      type: object
+      required:
+      - venueId
+      - startDate
+      - endDate
+      - daysOfWeek
+      - windows
+      properties:
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        daysOfWeek:
+          type: array
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 7
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/WindowItem'
+    SlotBatchResult:
+      type: object
+      required:
+      - createdCount
+      - skippedCount
+      properties:
+        createdCount:
+          type: integer
+          format: int32
+        skippedCount:
+          type: integer
+          format: int32
+    SlotUpdate:
+      type: object
+      required:
+      - startTime
+      - endTime
+      - capacity
+      - version
+      properties:
+        startTime:
+          type: string
+        endTime:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+          minimum: 1
+        version:
+          type: integer
+          format: int32
+    SlotStatusPatch:
+      type: object
+      required:
+      - status
+      - version
+      properties:
+        status:
+          type: string
+          enum:
+          - OPEN
+          - CLOSED
+        version:
+          type: integer
+          format: int32
+    Applicant:
+      type: object
+      required:
+      - id
+      - name
+      - campusId
+      - account
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        name:
+          type: string
+        campusId:
+          type: string
+        account:
+          type: string
+    ApprovalLogView:
+      type: object
+      required:
+      - fromStatus
+      - toStatus
+      - operatorId
+      - operatorName
+      - comment
+      - createdAt
+      properties:
+        fromStatus:
+          type: string
+          nullable: true
+        toStatus:
+          type: string
+        operatorId:
+          type: string
+          nullable: true
+        operatorName:
+          type: string
+        comment:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+    ReservationSummary:
+      type: object
+      required:
+      - id
+      - venueId
+      - venueName
+      - venueLocation
+      - slotId
+      - bookingDate
+      - startTime
+      - endTime
+      - peopleCount
+      - status
+      - createdAt
+      - version
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueName:
+          type: string
+        venueLocation:
+          type: string
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        peopleCount:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+          - CHECKED_IN
+          - COMPLETED
+          - EXPIRED
+        createdAt:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int32
+    ReservationDetail:
+      type: object
+      required:
+      - id
+      - venueId
+      - venueName
+      - venueLocation
+      - slotId
+      - bookingDate
+      - startTime
+      - endTime
+      - peopleCount
+      - status
+      - createdAt
+      - version
+      - purpose
+      - rejectReason
+      - cancelReason
+      - reviewedAt
+      - cancelledAt
+      - checkedInAt
+      - allowedActions
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueName:
+          type: string
+        venueLocation:
+          type: string
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        peopleCount:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+          - CHECKED_IN
+          - COMPLETED
+          - EXPIRED
+        createdAt:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int32
+        purpose:
+          type: string
+        rejectReason:
+          type: string
+          nullable: true
+        cancelReason:
+          type: string
+          nullable: true
+        reviewedAt:
+          type: string
+          nullable: true
+        cancelledAt:
+          type: string
+          nullable: true
+        checkedInAt:
+          type: string
+          nullable: true
+        allowedActions:
+          type: array
+          items:
+            type: string
+            enum:
+            - CANCEL
+            - VIEW_CHECKIN
+            - CREATE_REVIEW
+    ReservationAdminSummary:
+      type: object
+      required:
+      - id
+      - venueId
+      - venueName
+      - venueLocation
+      - slotId
+      - bookingDate
+      - startTime
+      - endTime
+      - peopleCount
+      - status
+      - createdAt
+      - version
+      - applicant
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueName:
+          type: string
+        venueLocation:
+          type: string
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        peopleCount:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+          - CHECKED_IN
+          - COMPLETED
+          - EXPIRED
+        createdAt:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int32
+        applicant:
+          $ref: '#/components/schemas/Applicant'
+    ReservationAdminDetail:
+      type: object
+      required:
+      - id
+      - venueId
+      - venueName
+      - venueLocation
+      - slotId
+      - bookingDate
+      - startTime
+      - endTime
+      - peopleCount
+      - status
+      - createdAt
+      - version
+      - purpose
+      - rejectReason
+      - cancelReason
+      - reviewedAt
+      - cancelledAt
+      - checkedInAt
+      - allowedActions
+      - applicant
+      - approvalLogs
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueName:
+          type: string
+        venueLocation:
+          type: string
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        peopleCount:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+          - CHECKED_IN
+          - COMPLETED
+          - EXPIRED
+        createdAt:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int32
+        purpose:
+          type: string
+        rejectReason:
+          type: string
+          nullable: true
+        cancelReason:
+          type: string
+          nullable: true
+        reviewedAt:
+          type: string
+          nullable: true
+        cancelledAt:
+          type: string
+          nullable: true
+        checkedInAt:
+          type: string
+          nullable: true
+        allowedActions:
+          type: array
+          items:
+            type: string
+            enum:
+            - CANCEL
+            - VIEW_CHECKIN
+            - CREATE_REVIEW
+        applicant:
+          $ref: '#/components/schemas/Applicant'
+        approvalLogs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApprovalLogView'
+    ReservationCreate:
+      type: object
+      required:
+      - venueId
+      - slotId
+      - bookingDate
+      - purpose
+      - peopleCount
+      properties:
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+          format: date
+        purpose:
+          type: string
+          minLength: 1
+          maxLength: 200
+        peopleCount:
+          type: integer
+          format: int32
+          minimum: 1
+    ApproveRequest:
+      type: object
+      required:
+      - version
+      properties:
+        version:
+          type: integer
+          format: int32
+        comment:
+          type: string
+          maxLength: 500
+    CancelRequest:
+      type: object
+      required:
+      - version
+      properties:
+        version:
+          type: integer
+          format: int32
+        reason:
+          type: string
+          maxLength: 200
+    CancelReasonRequest:
+      type: object
+      required:
+      - version
+      - reason
+      properties:
+        version:
+          type: integer
+          format: int32
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+    ReviewCreate:
+      type: object
+      required:
+      - reservationId
+      - rating
+      properties:
+        reservationId:
+          type: string
+          pattern: ^[1-9]\d*$
+        rating:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+        content:
+          type: string
+          maxLength: 500
+        anonymous:
+          type: boolean
+          default: false
+    PublicReviewVO:
+      type: object
+      required:
+      - id
+      - rating
+      - content
+      - authorName
+      - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        rating:
+          type: integer
+          format: int32
+        content:
+          type: string
+        authorName:
+          type: string
+        createdAt:
+          type: string
+    MyReviewVO:
+      type: object
+      required:
+      - id
+      - venueId
+      - reservationId
+      - rating
+      - content
+      - authorName
+      - status
+      - version
+      - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        reservationId:
+          type: string
+          pattern: ^[1-9]\d*$
+        rating:
+          type: integer
+          format: int32
+        content:
+          type: string
+        authorName:
+          type: string
+        status:
+          type: string
+          enum:
+          - PUBLISHED
+          - HIDDEN
+        version:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+    ReviewAdminVO:
+      type: object
+      required:
+      - id
+      - venueId
+      - reservationId
+      - rating
+      - content
+      - authorName
+      - userAccount
+      - status
+      - hideReason
+      - version
+      - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        reservationId:
+          type: string
+          pattern: ^[1-9]\d*$
+        rating:
+          type: integer
+          format: int32
+        content:
+          type: string
+        authorName:
+          type: string
+        userAccount:
+          type: string
+        status:
+          type: string
+          enum:
+          - PUBLISHED
+          - HIDDEN
+        hideReason:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+    ReviewStatusPatch:
+      type: object
+      required:
+      - status
+      - version
+      properties:
+        status:
+          type: string
+          enum:
+          - PUBLISHED
+          - HIDDEN
+        version:
+          type: integer
+          format: int32
+        reason:
+          type: string
+          maxLength: 200
+    NotificationVO:
+      type: object
+      required:
+      - id
+      - type
+      - title
+      - content
+      - bizType
+      - bizId
+      - isRead
+      - readAt
+      - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        type:
+          type: string
+          enum:
+          - RESERVATION_APPROVED
+          - RESERVATION_REJECTED
+          - RESERVATION_CANCELLED
+          - RESERVATION_EXPIRED
+          - CHECKIN_SUCCESS
+        title:
+          type: string
+        content:
+          type: string
+        bizType:
+          type: string
+          enum:
+          - RESERVATION
+          nullable: true
+        bizId:
+          type: string
+          nullable: true
+        isRead:
+          type: boolean
+        readAt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+    UnreadCount:
+      type: object
+      required:
+      - count
+      properties:
+        count:
+          type: integer
+          format: int64
+          minimum: 0
+    ReadAllResult:
+      type: object
+      required:
+      - updatedCount
+      properties:
+        updatedCount:
+          type: integer
+          format: int64
+          minimum: 0
+    AnnouncementVO:
+      type: object
+      required:
+      - id
+      - title
+      - content
+      - publishedAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        title:
+          type: string
+        content:
+          type: string
+        publishedAt:
+          type: string
+    AnnouncementAdminVO:
+      type: object
+      required:
+      - id
+      - title
+      - content
+      - status
+      - startAt
+      - endAt
+      - version
+      - createdAt
+      - updatedAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        title:
+          type: string
+        content:
+          type: string
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - OFFLINE
+        startAt:
+          type: string
+        endAt:
+          type: string
+        version:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    AnnouncementUpsert:
+      type: object
+      required:
+      - title
+      - content
+      - startAt
+      - endAt
+      - status
+      properties:
+        title:
+          type: string
+          maxLength: 150
+        content:
+          type: string
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - OFFLINE
+        version:
+          type: integer
+          format: int32
+    CheckinTicketVO:
+      type: object
+      required:
+      - reservationId
+      - qrPayload
+      - windowStart
+      - windowEnd
+      - checkinStatus
+      - reason
+      - serverTime
+      properties:
+        reservationId:
+          type: string
+          pattern: ^[1-9]\d*$
+        qrPayload:
+          type: string
+          nullable: true
+        windowStart:
+          type: string
+        windowEnd:
+          type: string
+        checkinStatus:
+          type: string
+          enum:
+          - NOT_OPEN
+          - READY
+          - CHECKED_IN
+          - UNAVAILABLE
+        reason:
+          type: string
+          nullable: true
+        serverTime:
+          type: string
+    CheckinPreviewVO:
+      type: object
+      required:
+      - reservation
+      - applicant
+      - version
+      - windowStart
+      - windowEnd
+      - canConfirm
+      - reason
+      properties:
+        reservation:
+          $ref: '#/components/schemas/ReservationSummary'
+        applicant:
+          $ref: '#/components/schemas/Applicant'
+        version:
+          type: integer
+          format: int32
+        windowStart:
+          type: string
+        windowEnd:
+          type: string
+        canConfirm:
+          type: boolean
+        reason:
+          type: string
+          nullable: true
+    CheckinConfirmRequest:
+      type: object
+      required:
+      - reservationId
+      - version
+      properties:
+        reservationId:
+          type: string
+          pattern: ^[1-9]\d*$
+        version:
+          type: integer
+          format: int32
+    CheckinResult:
+      type: object
+      required:
+      - checkinId
+      - checkedInAt
+      - reservation
+      properties:
+        checkinId:
+          type: string
+          pattern: ^[1-9]\d*$
+        checkedInAt:
+          type: string
+        reservation:
+          $ref: '#/components/schemas/ReservationDetail'
+    FileUploadResult:
+      type: object
+      required:
+      - fileId
+      - url
+      - mimeType
+      - size
+      properties:
+        fileId:
+          type: string
+          pattern: ^[1-9]\d*$
+        url:
+          type: string
+          example: /api/v1/files/1/content
+        mimeType:
+          type: string
+        size:
+          type: integer
+          format: int64
+    HealthStatus:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          example: UP
+    StatsStatusCounts:
+      type: object
+      required:
+      - PENDING
+      - APPROVED
+      - REJECTED
+      - CANCELLED
+      - CHECKED_IN
+      - COMPLETED
+      - EXPIRED
+      properties:
+        PENDING:
+          type: integer
+          format: int64
+          minimum: 0
+        APPROVED:
+          type: integer
+          format: int64
+          minimum: 0
+        REJECTED:
+          type: integer
+          format: int64
+          minimum: 0
+        CANCELLED:
+          type: integer
+          format: int64
+          minimum: 0
+        CHECKED_IN:
+          type: integer
+          format: int64
+          minimum: 0
+        COMPLETED:
+          type: integer
+          format: int64
+          minimum: 0
+        EXPIRED:
+          type: integer
+          format: int64
+          minimum: 0
+    DailyStat:
+      type: object
+      required:
+      - date
+      - bookingCount
+      - completedCount
+      properties:
+        date:
+          type: string
+          format: date
+        bookingCount:
+          type: integer
+          format: int64
+        completedCount:
+          type: integer
+          format: int64
+    VenueRank:
+      type: object
+      required:
+      - venueId
+      - venueName
+      - bookingCount
+      - completedCount
+      properties:
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueName:
+          type: string
+        bookingCount:
+          type: integer
+          format: int64
+        completedCount:
+          type: integer
+          format: int64
+    StatsOverview:
+      type: object
+      required:
+      - from
+      - to
+      - bookingTotal
+      - statusCounts
+      - dailyTrend
+      - venueRanking
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        bookingTotal:
+          type: integer
+          format: int64
+        statusCounts:
+          $ref: '#/components/schemas/StatsStatusCounts'
+        dailyTrend:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyStat'
+        venueRanking:
+          type: array
+          items:
+            $ref: '#/components/schemas/VenueRank'
+  responses:
+    BadRequest:
+      description: 参数校验或格式错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: 未登录或登录过期
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: 无权限或账号禁用
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: 资源不存在或非本人资源
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: 状态、名额、版本或唯一性冲突
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooLarge:
+      description: 上传图片超过 5MB
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooManyRequests:
+      description: 登录失败次数过多
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: 服务器内部错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

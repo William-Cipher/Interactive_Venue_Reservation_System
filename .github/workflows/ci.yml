@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract-and-unit:
+    name: Contracts, Backend Unit Tests & Frontend Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: web
+        run: npm ci --no-audit --no-fund
+
+      - name: Bundle & generate OpenAPI types
+        working-directory: web
+        run: npm run contract:generate
+
+      - name: Generated contract files must be committed and clean
+        run: git diff --exit-code contracts/dist/openapi.yaml web/src/shared/api/schema.d.ts
+
+      - name: Validate OpenAPI specification (Redocly)
+        working-directory: web
+        run: npx redocly lint ../contracts/openapi/openapi.yaml --config ../redocly.yaml
+
+      - name: Backend unit + OpenAPI coverage tests
+        working-directory: backend
+        run: bash ./mvnw -B test
+
+      - name: Frontend typecheck, unit tests and build
+        working-directory: web
+        run: |
+          npm run typecheck
+          npm run test:unit
+          npm run build
+
+  docker-e2e:
+    name: Full Docker Compose Smoke & Browser E2E
+    runs-on: ubuntu-latest
+    needs: contract-and-unit
+    timeout-minutes: 30
+    env:
+      SMOKE_BASE_URL: http://localhost/api/v1
+      SMOKE_STATE_FILE: /tmp/civrs-smoke-state.json
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install Node dependencies for smoke checks and Playwright
+        working-directory: web
+        run: npm ci --no-audit --no-fund
+
+      - name: Prepare local .env and start full Compose stack
+        run: |
+          cp .env.example .env
+          docker compose up -d --build
+
+      - name: Wait for gateway health endpoint
+        run: |
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost/api/v1/health >/dev/null 2>&1; then
+              echo "Stack healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs --tail=200
+          exit 1
+
+      - name: Verify running Springdoc matches bundled OpenAPI
+        run: |
+          RUNTIME_SPEC_URL=http://localhost/api/v1/api-docs node scripts/check-runtime-openapi.mjs
+
+      - name: Run HTTP business smoke test (concurrency, RBAC, idempotency, checkin)
+        run: node scripts/smoke-test.mjs
+
+      - name: Complete checked-in reservation and run review loop smoke test
+        run: |
+          RID=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.SMOKE_STATE_FILE,"utf8")).reservationId')
+          docker compose exec -T mysql mysql -ucivrs -pcivrs_dev_password civrs -e "UPDATE reservation SET status='COMPLETED', version=version+1 WHERE id=$RID;"
+          node scripts/smoke-review.mjs
+
+      - name: Install Chromium for Playwright
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser E2E against Compose Nginx
+        working-directory: web
+        env:
+          E2E_BASE_URL: http://localhost
+        run: npm run test:e2e
+
+      - name: Dump Compose logs on failure
+        if: failure()
+        run: docker compose logs --tail=300
+
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: web/test-results
+          if-no-files-found: ignore
