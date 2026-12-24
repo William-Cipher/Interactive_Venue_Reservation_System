@@ -39,7 +39,7 @@ public class NotificationEventListener {
     }
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onExpired(ReservationExpiredEvent e) {
-        String reason = "PENDING".equals(e.previousStatus()) ? "超过审核截止时间仍未审核" : "时段结束仍未完成签到";
+        String reason = "PENDING".equals(e.previousStatus()) ? "超过审核截止时间仍未审核" : "超过签到截止时间仍未签到";
         safe(() -> notificationService.createFromEvent(e.meta().eventId().toString(), "RESERVATION_EXPIRED", e.userId(),
                 "预约已过期", describe(e.reservationId(), "你的预约因" + reason + "已自动过期。"), String.valueOf(e.reservationId())));
     }
@@ -60,4 +60,3 @@ public class NotificationEventListener {
         catch (Exception e) { log.error("Failed to persist event notification; reservation detail remains authoritative", e); }
     }
 }
-

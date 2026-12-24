@@ -6,6 +6,7 @@ import com.civrs.common.exception.BizException;
 import com.civrs.common.util.Ids;
 import com.civrs.common.util.TimeUtil;
 import com.civrs.modules.core.api.VenueAccessFacade;
+import com.civrs.modules.core.reservation.Reservation;
 import com.civrs.modules.core.reservation.ReservationMapper;
 import com.civrs.modules.core.venue.Venue;
 import com.civrs.modules.core.venue.VenueDtos;
@@ -16,6 +17,7 @@ import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 
@@ -46,12 +48,12 @@ public class TimeSlotService {
                 .stream().map(this::toAdmin).toList();
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public VenueDtos.SlotBatchResult batchCreate(long operatorId, VenueDtos.SlotBatchRequest req) {
         long venueId = Ids.parse(req.venueId(), "venueId");
-        Venue v = mustVenue(venueId);
+        Venue v = venueMapper.lockById(venueId);
+        if (v == null) throw BizException.notFound("RESOURCE_NOT_FOUND", "场地不存在");
         venueAccess.assertCanManage(operatorId, venueId);
-        venueMapper.lockById(venueId);
         checkRange(req.startDate(), req.endDate());
         if (req.endDate().isBefore(LocalDate.now(TimeUtil.ZONE))) throw BizException.badRequest("VALIDATION_FAILED", "不能为过去日期批量创建时段");
         if (req.windows().size() > 12) throw BizException.badRequest("VALIDATION_FAILED", "每天最多批量创建 12 个时段窗口");
@@ -70,6 +72,7 @@ public class TimeSlotService {
                 if (slotMapper.countOverlaps(venueId, d, 0L, st, et) > 0) throw BizException.conflict("SLOT_OVERLAP", "日期 " + d + " 存在重叠时段 " + st + "-" + et);
                 TimeSlot s = new TimeSlot();
                 s.setVenueId(venueId); s.setBookingDate(d); s.setStartTime(st); s.setEndTime(et);
+                s.setExclusiveBooking(!Boolean.FALSE.equals(win.exclusive()));
                 s.setCapacity(win.capacity()); s.setReservedCount(0); s.setStatus("OPEN"); s.setVersion(0); s.setCreatedAt(now); s.setUpdatedAt(now);
                 slotMapper.insert(s); created++;
             }
@@ -77,18 +80,20 @@ public class TimeSlotService {
         return new VenueDtos.SlotBatchResult(created, skipped);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public VenueDtos.SlotAdminVO update(long operatorId, long slotId, VenueDtos.SlotUpdate req) {
-        TimeSlot cur = mustSlot(slotId);
-        long venueId = cur.getVenueId();
-        venueAccess.assertCanManage(operatorId, venueId);
-        venueMapper.lockById(venueId);
+        Venue venue = lockVenue(operatorId, slotId);
+        TimeSlot cur = lockSlot(slotId, req.version());
+        long venueId = venue.getId();
         LocalTime st = parseTime(req.startTime()), et = parseTime(req.endTime());
         LocalDateTime now = TimeUtil.now();
         LocalDateTime startAt = LocalDateTime.of(cur.getBookingDate(), cur.getStartTime());
         if (!startAt.isAfter(now)) throw BizException.conflict("SLOT_ALREADY_STARTED", "已开始的时段不允许修改");
         if (req.capacity() < cur.getReservedCount()) throw BizException.conflict("SLOT_CAPACITY_TOO_SMALL", "新容量不能小于已占用人数 " + cur.getReservedCount());
-        validateWindow(vOrThrow(venueId), cur.getBookingDate(), st, et, req.capacity(), now);
+        if (cur.getReservedCount() > 0 && (!st.equals(cur.getStartTime()) || !et.equals(cur.getEndTime()))) {
+            throw BizException.conflict("SLOT_HAS_ACTIVE_RESERVATIONS", "已有预约的时段不能改动起止时间");
+        }
+        validateWindow(venue, cur.getBookingDate(), st, et, req.capacity(), now);
         if (slotMapper.countOverlaps(venueId, cur.getBookingDate(), slotId, st, et) > 0) throw BizException.conflict("SLOT_OVERLAP", "与同一日期其他时段重叠");
         UpdateWrapper<TimeSlot> uw = new UpdateWrapper<>();
         uw.eq("id", slotId).eq("version", req.version()).set("start_time", st).set("end_time", et).set("capacity", req.capacity())
@@ -97,10 +102,10 @@ public class TimeSlotService {
         return toAdmin(slotMapper.selectById(slotId));
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public VenueDtos.SlotAdminVO changeStatus(long operatorId, long slotId, VenueDtos.SlotStatusPatch req) {
-        TimeSlot cur = mustSlot(slotId);
-        venueAccess.assertCanManage(operatorId, cur.getVenueId());
+        lockVenue(operatorId, slotId);
+        TimeSlot cur = lockSlot(slotId, req.version());
         if ("CLOSED".equals(req.status()) && reservationMapper.countActiveForSlot(slotId, TimeUtil.now()) > 0) {
             throw BizException.conflict("SLOT_HAS_ACTIVE_RESERVATIONS", "该时段存在待审核或已通过的预约，请先处理相关预约");
         }
@@ -110,16 +115,40 @@ public class TimeSlotService {
         return toAdmin(slotMapper.selectById(slotId));
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void delete(long operatorId, long id, int version) {
+        lockVenue(operatorId, id);
+        lockSlot(id, version);
+        if (reservationMapper.exists(new LambdaQueryWrapper<Reservation>().eq(Reservation::getSlotId, id))) {
+            throw BizException.conflict("SLOT_HAS_HISTORY", "时段已有预约记录，请改为关闭时段");
+        }
+        slotMapper.deleteById(id);
+    }
+
+    private Venue lockVenue(long operatorId, long slotId) {
+        Venue v = slotMapper.lockParent(slotId);
+        if (v == null) throw BizException.notFound("RESOURCE_NOT_FOUND", "时段不存在");
+        venueAccess.assertCanManage(operatorId, v.getId());
+        return v;
+    }
+
+    private TimeSlot lockSlot(long id, int version) {
+        TimeSlot slot = slotMapper.selectForUpdate(id);
+        if (slot == null) throw BizException.notFound("RESOURCE_NOT_FOUND", "时段不存在");
+        if (slot.getVersion() != version) throw versionConflict();
+        return slot;
+    }
+
     private VenueDtos.SlotAvailability toAvailability(Venue v, TimeSlot s, LocalDateTime now) {
-        int remaining = Math.max(0, s.getCapacity() - s.getReservedCount());
+        int remaining = s.remaining();
         String status = BookingRules.slotDisplayStatus(v.getStatus(), s.getStatus(), s.getBookingDate(), s.getStartTime(), remaining, now, v.getMaxAdvanceDays());
         int maxBook = Math.max(0, Math.min(Math.min(remaining, v.getMaxPeoplePerBooking()), v.getCapacity()));
-        return new VenueDtos.SlotAvailability(String.valueOf(s.getId()), TimeUtil.time(s.getStartTime()), TimeUtil.time(s.getEndTime()), s.getCapacity(), remaining, maxBook, status);
+        return new VenueDtos.SlotAvailability(String.valueOf(s.getId()), TimeUtil.time(s.getStartTime()), TimeUtil.time(s.getEndTime()), s.getCapacity(), remaining, maxBook, status, s.getExclusiveBooking());
     }
     private VenueDtos.SlotAdminVO toAdmin(TimeSlot s) {
         return new VenueDtos.SlotAdminVO(String.valueOf(s.getId()), String.valueOf(s.getVenueId()), TimeUtil.date(s.getBookingDate()),
                 TimeUtil.time(s.getStartTime()), TimeUtil.time(s.getEndTime()), s.getCapacity(), s.getReservedCount(),
-                Math.max(0, s.getCapacity() - s.getReservedCount()), s.getStatus(), s.getVersion());
+                s.remaining(), s.getStatus(), s.getVersion(), s.getExclusiveBooking());
     }
     private void checkRange(LocalDate s, LocalDate e) {
         if (s == null || e == null || e.isBefore(s)) throw BizException.badRequest("VALIDATION_FAILED", "日期范围不合法");
@@ -129,13 +158,11 @@ public class TimeSlotService {
         try { return LocalTime.parse(s); } catch (Exception e) { throw BizException.badRequest("VALIDATION_FAILED", "时间格式须为 HH:mm:ss"); }
     }
     private void validateWindow(Venue v, LocalDate date, LocalTime st, LocalTime et, int capacity, LocalDateTime now) {
+        if (capacity > v.getCapacity()) throw BizException.badRequest("VALIDATION_FAILED", "时段容量不能超过场地容量");
         if (capacity < 1 || !st.isBefore(et)) throw BizException.badRequest("VALIDATION_FAILED", "时段结束时间必须晚于开始时间且容量大于 0");
         if (st.isBefore(v.getOpenTime()) || et.isAfter(v.getCloseTime())) throw BizException.badRequest("VALIDATION_FAILED", "时段须落在场地开放时间范围内");
         if (!LocalDateTime.of(date, st).isAfter(now)) throw BizException.conflict("SLOT_ALREADY_STARTED", "不能创建已开始的时段");
     }
     private Venue mustVenue(long id) { Venue v = venueMapper.selectById(id); if (v == null) throw BizException.notFound("RESOURCE_NOT_FOUND", "场地不存在"); return v; }
-    private Venue vOrThrow(long id) { return mustVenue(id); }
-    private TimeSlot mustSlot(long id) { TimeSlot s = slotMapper.selectById(id); if (s == null) throw BizException.notFound("RESOURCE_NOT_FOUND", "时段不存在"); return s; }
     private BizException versionConflict() { return BizException.conflict("VERSION_CONFLICT", "时段已被他人修改，请刷新后重试"); }
 }
-

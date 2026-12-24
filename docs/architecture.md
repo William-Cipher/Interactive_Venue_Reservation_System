@@ -6,7 +6,7 @@ MVP 团队只有 4 人、周期 6 周，不引入微服务注册中心、消息�
 
 - **一个 Spring Boot 3 单体进程**：内部按 `core`（A）与 `ext`（B）划分包与表所有权，通过 Spring Bean 接口和进程内应用事件解耦。跨模块调用延迟低，本地事务可直接保证签到等跨模块操作的一致性。
 - **一个 Vue 3 SPA（同一个 Nginx 构建产物）**：通过路由前缀 `/`（C 用户端）与 `/admin`（D 管理端）区分两大区域，`src/shared` 提供公共请求、登录态和通用组件。避免维护两套构建、两个登录页和跨域 Cookie。
-- **数据库为唯一事实源**：MySQL 条件 UPDATE、唯一索引和事务保证预约不超卖、不重复；Redis 只做非关键限流与定时任务互斥锁。
+- **数据库为唯一事实源**：MySQL 条件 UPDATE、唯一索引和事务保证预约不超卖、不重复；Redis 负责短期查询缓存、登录限流与定时任务互斥锁。
 
 ![运行架构与四人交付物](diagrams/00-master-blueprint.svg)
 
@@ -69,7 +69,7 @@ Facade 接口也是 Java `interface`。如果 MyBatis 扫描整个 `modules.*` �
 | B | `checkin_record` | `UNIQUE(reservation_id)` 防重复签到，与 A 的 `CHECKED_IN` 状态同事务提交 |
 | B | `file_object` | `stored_name` 唯一（服务端 UUID 文件名）；`url` 入库后回写为 `/api/v1/files/{id}/content` |
 
-只读统计视图：`v_reservation_stats(reservation_id, venue_id, user_id, booking_date, status, people_count)` 与 `v_venue_stats(venue_id, venue_name, venue_type, status)` 由 A 的 Flyway 创建，B 的统计 `JdbcTemplate` 仅 `SELECT`。
+只读统计视图：`v_reservation_stats(reservation_id, venue_id, user_id, booking_date, status, people_count, start_time, end_time)` 与 `v_venue_stats(venue_id, venue_name, venue_type, status)` 由 A 的 Flyway 创建，B 的统计 `JdbcTemplate` 仅 `SELECT`。
 
 ![交付物与数据边界](diagrams/01-deliverables-and-boundaries.svg)
 
@@ -79,22 +79,21 @@ Facade 接口也是 Java `interface`。如果 MyBatis 扫描整个 `modules.*` �
 
 - `PENDING → REJECTED`（管理员拒绝，释放名额）
 - `PENDING / APPROVED → CANCELLED`（用户提前取消或管理员强制取消，释放名额）
-- `PENDING / APPROVED → EXPIRED`（定时任务：到开始未审、到结束未签到，释放名额）
+- `PENDING / APPROVED → EXPIRED`（定时任务：到开始未审、到签到截止时间仍未签到，释放名额）
 
 `reserved_count` 口径：**当前有效占用人数（含 `PENDING/APPROVED/CHECKED_IN/COMPLETED`，不含 `REJECTED/CANCELLED/EXPIRED`）**。因此完成后保留人数作为历史已核销数据，`CHECKED_IN→COMPLETED` 名额变化为 0。
 
-### 为什么不用 `UNIQUE(venue_id, date, slot_id)`？
+### 两种时段模式
 
-1. 它假设一个时段只能有一个预约，不支持 `peopleCount` 多人数和容量 `capacity`。
-2. 普通唯一索引不区分状态：用户取消或审核拒绝后，旧行依然占用唯一键，导致永远无法重新预约该时段。
+新生成的时段默认独占，预约人数可以大于 1。V4 增加生成列 `occupied_slot_id`，仅独占且为待审核、已通过或已签到的订单会生成时段 ID。唯一索引保证同一时段只有一张有效订单。取消、拒绝或过期后该列为 NULL，允许重约。复合外键核对预约与时段的场地、日期和模式。
 
-本实现用 **条件 UPDATE `reserved_count + :n <= capacity`** 解决容量原子扣减，用 **`active_user_slot` 生成列唯一键（终态自动为 NULL，MySQL 唯一索引允许多个 NULL）** 解决“同人对同一时段不能重复有效单、但取消/拒绝后可重约”。
+原有时段按共享容量迁移。新建时段可指定 `exclusive=false` 选择共享模式，保留条件更新与用户防重约束。锁定场地和时段后重新检查请求幂等键，避免并发重试误报余量不足。独占订单锁定剩余名额，实际人数仍记录在 `reserved_count` 中。
 
 ![状态机与核心流程](diagrams/03-core-flows-and-state-machine.svg)
 
 ## 6. 并发正确性的三个实战经验（本仓库已实机回归）
 
-1. **REPEATABLE READ 快照误导满员分类**：预校验的普通 `SELECT` 建立了事务快照，之后 `UPDATE` 因满员返回 0 行，若再用普通 `SELECT` 查 `reserved_count`，读到的还是事务开始时的旧余量，会误报“时段已关闭”。本仓库在失败分支使用 `SELECT ... FOR UPDATE` 锁定读最新已提交状态，准确区分 `SLOT_FULL` 与 `SLOT_UNAVAILABLE`。
+1. 创建预约时先使用锁定读获取账号、场地和时段，再开始普通快照查询。修改管理时段先锁定所属场地，保证并发创建的时间窗口不会重叠。
 2. **捕获唯一键异常必须在事务外**：在 Spring `@Transactional` 方法内部捕获 `DuplicateKeyException` 后继续查数据并返回，事务可能已被标记 `rollback-only`。本仓库对建单、评价、签到确认使用 `TransactionTemplate`：冲突异常抛出事务边界完成回滚后，在 catch 中查询原单重放或翻译为业务 409。
 3. **MapperScan 与 Facade 同名代理**：只允许 `@Mapper` 接口被 MyBatis 扫描，防止业务 Facade 被注册成代理 Mapper Bean。
 

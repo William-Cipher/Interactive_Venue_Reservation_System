@@ -13,6 +13,7 @@ public final class CheckinDtos {
                                   String checkinStatus, String reason, String serverTime) {}
     public record CheckinPreviewVO(ReservationSummary reservation, Applicant applicant, Integer version,
                                    String windowStart, String windowEnd, boolean canConfirm, String reason) {}
+    public record SelfCheckinRequest(@NotNull Integer version) {}
     public record CheckinConfirmRequest(@NotBlank String reservationId, @NotNull Integer version) {}
     public record CheckinResult(String checkinId, String checkedInAt, ReservationDetail reservation) {}
 }

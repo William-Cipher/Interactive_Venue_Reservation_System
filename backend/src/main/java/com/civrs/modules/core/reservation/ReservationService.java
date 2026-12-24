@@ -1,12 +1,11 @@
 package com.civrs.modules.core.reservation;
 
-import com.civrs.modules.core.reservation.ReservationDtos;
-
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.civrs.common.api.PageResult;
 import com.civrs.common.event.EventMeta;
+import com.civrs.common.cache.ReadCache;
 import com.civrs.common.exception.BizException;
 import com.civrs.common.exception.FieldErrorItem;
 import com.civrs.common.util.HashUtil;
@@ -43,6 +42,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class ReservationService implements ReservationQueryFacade, ReservationCommandFacade {
+    private final ReadCache cache;
     private final ReservationMapper reservationMapper;
     private final TimeSlotMapper slotMapper;
     private final VenueMapper venueMapper;
@@ -53,10 +53,11 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
     private final ApplicationEventPublisher publisher;
     private final ObjectProvider<ReviewQueryFacade> reviewFacadeProvider;
 
-    public ReservationService(ReservationMapper reservationMapper, TimeSlotMapper slotMapper, VenueMapper venueMapper,
+    public ReservationService(ReadCache cache, ReservationMapper reservationMapper, TimeSlotMapper slotMapper, VenueMapper venueMapper,
                               UserAccountMapper userMapper, ApprovalLogMapper logMapper, VenueAccessFacade venueAccess,
                               TransactionTemplate txTemplate, ApplicationEventPublisher publisher,
                               ObjectProvider<ReviewQueryFacade> reviewFacadeProvider) {
+        this.cache = cache;
         this.reservationMapper = reservationMapper; this.slotMapper = slotMapper; this.venueMapper = venueMapper;
         this.userMapper = userMapper; this.logMapper = logMapper; this.venueAccess = venueAccess;
         this.txTemplate = txTemplate; this.publisher = publisher; this.reviewFacadeProvider = reviewFacadeProvider;
@@ -85,8 +86,7 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
         Reservation existed = findByKey(userId, idemKey);
         if (existed != null) return replayOrReject(existed, hash);
         try {
-            ReservationDtos.ReservationDetail result = txTemplate.execute(st -> doCreate(userId, idemKey, req, cleanPurpose, hash));
-            return result;
+            return txTemplate.execute(st -> doCreate(userId, idemKey, req, cleanPurpose, hash));
         } catch (DuplicateKeyException e) {
             Reservation ex = findByKey(userId, idemKey);
             if (ex != null) return replayOrReject(ex, hash);
@@ -97,41 +97,44 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
     private ReservationDtos.ReservationDetail doCreate(long userId, String idemKey, ReservationDtos.ReservationCreate req, String cleanPurpose, String hash) {
         long venueId = Ids.parse(req.venueId(), "venueId");
         long slotId = Ids.parse(req.slotId(), "slotId");
-        Venue v = venueMapper.selectById(venueId);
+        // Acquire current reads before the first snapshot. A retried request that
+        // waited on the slot lock must see the winning order, even if it filled the slot.
+        if (!"ACTIVE".equals(userMapper.statusForBooking(userId))) {
+            throw BizException.forbidden("ACCOUNT_DISABLED", "账号已被禁用");
+        }
+        Venue v = venueMapper.findForBooking(venueId);
         if (v == null) throw BizException.notFound("RESOURCE_NOT_FOUND", "场地不存在");
-        TimeSlot slot = slotMapper.selectById(slotId);
+        TimeSlot slot = slotMapper.selectForUpdate(slotId);
         if (slot == null) throw BizException.notFound("RESOURCE_NOT_FOUND", "时段不存在");
         if (!slot.getVenueId().equals(venueId) || !slot.getBookingDate().equals(req.bookingDate())) throw BizException.conflict("SLOT_TIME_INVALID", "时段与场地或预约日期不匹配");
+        Reservation replay = findByKey(userId, idemKey);
+        if (replay != null) return replayOrReject(replay, hash);
         long dup = reservationMapper.selectCount(new LambdaQueryWrapper<Reservation>().eq(Reservation::getUserId, userId)
-                .eq(Reservation::getSlotId, slotId).eq(Reservation::getBookingDate, req.bookingDate()).in(Reservation::getStatus, List.of("PENDING", "APPROVED")));
+                .eq(Reservation::getSlotId, slotId).eq(Reservation::getBookingDate, req.bookingDate()).in(Reservation::getStatus, List.of("PENDING", "APPROVED", "CHECKED_IN")));
         if (dup > 0) throw BizException.conflict("DUPLICATE_ACTIVE_RESERVATION", "你在该时段已有有效预约");
-        int remaining = Math.max(0, slot.getCapacity() - slot.getReservedCount());
+        int remaining = slot.remaining();
         LocalDateTime now = TimeUtil.now();
         BookingRules.assertBookable(v.getStatus(), slot.getStatus(), slot.getBookingDate(), slot.getStartTime(), remaining, req.peopleCount(), v.getMaxAdvanceDays(), now);
         int maxRule = Math.min(v.getMaxPeoplePerBooking(), v.getCapacity());
         if (req.peopleCount() > maxRule) throw BizException.conflict("SLOT_FULL", "单次预约人数超过上限 " + maxRule);
         if (slotMapper.reserve(slotId, venueId, req.bookingDate(), req.peopleCount()) != 1) {
-            TimeSlot fresh = slotMapper.selectForUpdate(slotId);
-            int left = fresh == null ? 0 : Math.max(0, fresh.getCapacity() - fresh.getReservedCount());
-            if (fresh != null && "OPEN".equals(fresh.getStatus()) && left < req.peopleCount()) {
-                throw BizException.conflict("SLOT_FULL", "所选时段剩余名额不足");
-            }
             throw BizException.conflict("SLOT_UNAVAILABLE", "时段当前不可预约");
         }
         Reservation r = new Reservation();
         r.setUserId(userId); r.setVenueId(venueId); r.setSlotId(slotId); r.setBookingDate(req.bookingDate());
         r.setStartTime(slot.getStartTime()); r.setEndTime(slot.getEndTime()); r.setVenueName(v.getName()); r.setVenueLocation(v.getLocation());
+        r.setExclusiveBooking(slot.getExclusiveBooking());
         r.setPeopleCount(req.peopleCount()); r.setPurpose(cleanPurpose); r.setStatus("PENDING");
         r.setIdempotencyKey(idemKey); r.setRequestHash(hash); r.setVersion(0); r.setCreatedAt(now); r.setUpdatedAt(now);
         reservationMapper.insert(r);
         writeLog(r.getId(), null, "PENDING", userId, "用户提交预约", now);
-        return toDetailFor(r, userId, false);
+        return toDetailFor(r, userId, true);
     }
 
     public PageResult<ReservationDtos.ReservationSummary> myList(long userId, String status, long page, long pageSize) {
         PageRules.check(page, pageSize);
         LambdaQueryWrapper<Reservation> qw = new LambdaQueryWrapper<>();
-        qw.eq(Reservation::getUserId, userId).eq(status != null && !status.isBlank(), Reservation::getStatus, status).orderByDesc(Reservation::getCreatedAt);
+        qw.eq(Reservation::getUserId, userId).eq(status != null && !status.isBlank(), Reservation::getStatus, status).orderByDesc(Reservation::getCreatedAt, Reservation::getId);
         var p = reservationMapper.selectPage(new Page<>(page, pageSize), qw);
         return PageResult.of(p.getRecords().stream().map(ReservationDtos.ReservationSummary::from).toList(), page, pageSize, p.getTotal());
     }
@@ -146,7 +149,7 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
         return toDetailFor(r, userId, owner);
     }
 
-    public PageResult<ReservationDtos.ReservationAdminSummary> adminList(long operatorId, String status, Long venueId, LocalDate bookingDate, String keyword, long page, long pageSize) {
+    public PageResult<ReservationDtos.ReservationAdminSummary> adminList(long operatorId, String status, Long venueId, Long userId, LocalDate bookingDate, String keyword, long page, long pageSize) {
         PageRules.check(page, pageSize);
         VenueScope scope = venueAccess.scopeOf(operatorId);
         if (venueId != null && !scope.all() && !scope.venueIds().contains(venueId)) throw BizException.forbidden("VENUE_SCOPE_FORBIDDEN", "无权查看该场地预约");
@@ -155,9 +158,10 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
         qw.in(!scope.all(), Reservation::getVenueId, scope.venueIds());
         qw.eq(status != null && !status.isBlank(), Reservation::getStatus, status);
         qw.eq(venueId != null, Reservation::getVenueId, venueId);
+        qw.eq(userId != null, Reservation::getUserId, userId);
         qw.eq(bookingDate != null, Reservation::getBookingDate, bookingDate);
         if (keyword != null && !keyword.isBlank()) qw.and(w -> w.like(Reservation::getVenueName, keyword).or().like(Reservation::getPurpose, keyword));
-        qw.orderByDesc(Reservation::getCreatedAt);
+        qw.orderByDesc(Reservation::getCreatedAt, Reservation::getId);
         var p = reservationMapper.selectPage(new Page<>(page, pageSize), qw);
         List<Long> uids = p.getRecords().stream().map(Reservation::getUserId).distinct().toList();
         Map<Long, UserAccount> users = uids.isEmpty() ? Map.of() : userMapper.selectBatchIds(uids).stream().collect(Collectors.toMap(UserAccount::getId, Function.identity()));
@@ -173,7 +177,8 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
 
     @Transactional
     public ReservationDtos.ReservationAdminDetail approve(long operatorId, long id, ReservationDtos.ApproveRequest req) {
-        Reservation r = mustAdminEditable(operatorId, id);
+        Reservation r = mustAdminEditable(operatorId, id, req.version());
+        if (r.getUserId().equals(operatorId)) throw BizException.forbidden("FORBIDDEN", "不能审核自己的预约");
         if (!"PENDING".equals(r.getStatus())) throw stateInvalid();
         LocalDateTime now = TimeUtil.now();
         if (!LocalDateTime.of(r.getBookingDate(), r.getStartTime()).isAfter(now)) throw BizException.conflict("RESERVATION_STATE_INVALID", "时段已开始，不能审核通过");
@@ -188,8 +193,9 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
 
     @Transactional
     public ReservationDtos.ReservationAdminDetail reject(long operatorId, long id, ReservationDtos.CancelReasonRequest req) {
-        Reservation r = mustAdminEditable(operatorId, id);
+        Reservation r = mustAdminEditable(operatorId, id, req.version());
         if (!"PENDING".equals(r.getStatus())) throw stateInvalid();
+        if (r.getUserId().equals(operatorId)) throw BizException.forbidden("FORBIDDEN", "不能审核自己的预约");
         transitionWithRelease(r, "REJECTED", "reject_reason", req.reason(), operatorId, TimeUtil.now());
         writeLog(id, "PENDING", "REJECTED", operatorId, req.reason(), TimeUtil.now());
         publisher.publishEvent(new ReservationRejectedEvent(EventMeta.now(), id, r.getUserId(), r.getVenueId(), req.reason()));
@@ -198,7 +204,8 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
 
     @Transactional
     public ReservationDtos.ReservationAdminDetail forceCancel(long operatorId, long id, ReservationDtos.CancelReasonRequest req) {
-        Reservation r = mustAdminEditable(operatorId, id);
+        Reservation r = mustAdminEditable(operatorId, id, req.version());
+        if (r.getUserId().equals(operatorId)) throw BizException.forbidden("FORBIDDEN", "请通过个人预约取消");
         if (!"PENDING".equals(r.getStatus()) && !"APPROVED".equals(r.getStatus())) throw stateInvalid();
         LocalDateTime now = TimeUtil.now();
         if (!LocalDateTime.of(r.getBookingDate(), r.getEndTime()).isAfter(now)) throw BizException.conflict("RESERVATION_STATE_INVALID", "时段已结束，不能取消");
@@ -214,8 +221,7 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
         if (!r.getUserId().equals(userId)) throw BizException.notFound("RESOURCE_NOT_FOUND", "预约不存在");
         if (req.version() != null && !req.version().equals(r.getVersion())) throw versionConflict();
         if (req.version() == null) throw BizException.badRequest("VALIDATION_FAILED", "version 必填");
-        TimeSlot slot = slotMapper.selectById(r.getSlotId());
-        int cancelBefore = slot == null ? 60 : loadCancelBefore(r.getVenueId());
+        int cancelBefore = loadCancelBefore(r.getVenueId());
         BookingRules.assertUserCancellable(r.getStatus(), r.getBookingDate(), r.getStartTime(), cancelBefore, TimeUtil.now());
         transitionWithRelease(r, "CANCELLED", "cancel_reason", trimToNull(req.reason()), userId, TimeUtil.now());
         writeLog(id, r.getStatus(), "CANCELLED", userId, trimToNull(req.reason()), TimeUtil.now());
@@ -231,13 +237,13 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
         if (r.getVersion() == null || r.getVersion() != (int) expectedVersion) throw versionConflict();
         LocalDateTime now = TimeUtil.now();
         if (!BookingRules.inCheckinWindow(r.getStatus(), r.getBookingDate(), r.getStartTime(), r.getEndTime(), now)) {
-            throw BizException.conflict("CHECKIN_WINDOW_INVALID", "当前不在签到时间窗内（开始前 30 分钟至时段结束）");
+            throw BizException.conflict("CHECKIN_WINDOW_INVALID", "当前不在签到时间窗内（开始前 15 分钟至开始后 30 分钟，最晚至时段结束）");
         }
         UpdateWrapper<Reservation> uw = new UpdateWrapper<>();
         uw.eq("id", reservationId).eq("version", expectedVersion).eq("status", "APPROVED")
           .set("status", "CHECKED_IN").set("checked_in_at", now).set("version", r.getVersion() + 1).set("updated_at", now);
         if (reservationMapper.update(null, uw) != 1) throw versionConflict();
-        writeLog(reservationId, "APPROVED", "CHECKED_IN", operatorId, "管理员确认签到", now);
+        writeLog(reservationId, "APPROVED", "CHECKED_IN", operatorId, r.getUserId().equals(operatorId) ? "用户自助签到" : "管理员确认签到", now);
         publisher.publishEvent(new ReservationCheckedInEvent(EventMeta.now(), reservationId, r.getUserId(), r.getVenueId(), operatorId));
         return findSnapshot(reservationId).orElseThrow();
     }
@@ -253,11 +259,11 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
             transitionWithRelease(r, "EXPIRED", null, null, null, now);
             writeLog(id, "PENDING", "EXPIRED", null, "超过审核截止时间自动过期", now);
             publisher.publishEvent(new ReservationExpiredEvent(EventMeta.now(), id, r.getUserId(), r.getVenueId(), "PENDING"));
-        } else if ("APPROVED".equals(r.getStatus()) && endAt.isBefore(now)) {
+        } else if ("APPROVED".equals(r.getStatus()) && BookingRules.checkinCloses(r.getBookingDate(), r.getStartTime(), r.getEndTime()).isBefore(now)) {
             transitionWithRelease(r, "EXPIRED", null, null, null, now);
-            writeLog(id, "APPROVED", "EXPIRED", null, "时段结束仍未签到自动过期", now);
+            writeLog(id, "APPROVED", "EXPIRED", null, "超过签到截止时间自动过期", now);
             publisher.publishEvent(new ReservationExpiredEvent(EventMeta.now(), id, r.getUserId(), r.getVenueId(), "APPROVED"));
-        } else if ("CHECKED_IN".equals(r.getStatus()) && endAt.isBefore(now)) {
+        } else if ("CHECKED_IN".equals(r.getStatus()) && !endAt.isAfter(now)) {
             UpdateWrapper<Reservation> uw = new UpdateWrapper<>();
             uw.eq("id", id).eq("status", "CHECKED_IN").eq("version", r.getVersion())
               .set("status", "COMPLETED").set("version", r.getVersion() + 1).set("updated_at", now);
@@ -265,34 +271,43 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
         }
     }
 
-    public List<Long> expiryCandidates() { return reservationMapper.selectExpiryCandidates(LocalDate.now(TimeUtil.ZONE)); }
+    public List<Long> expiryCandidates() { return reservationMapper.selectExpiryCandidates(TimeUtil.now()); }
 
     private void transitionWithRelease(Reservation r, String to, String reasonCol, String reasonVal, Long operatorId, LocalDateTime now) {
         UpdateWrapper<Reservation> uw = new UpdateWrapper<>();
         uw.eq("id", r.getId()).eq("version", r.getVersion()).in("status", List.of("PENDING", "APPROVED"))
           .set("status", to).set("operator_id", operatorId).set("cancelled_at", "CANCELLED".equals(to) ? now : null)
           .set("version", r.getVersion() + 1).set("updated_at", now);
+        if ("REJECTED".equals(to)) uw.set("reviewed_at", now);
         if (reasonCol != null) uw.set(reasonCol, reasonVal);
         if (reservationMapper.update(null, uw) != 1) throw versionConflict();
         if (slotMapper.release(r.getSlotId(), r.getPeopleCount()) != 1) throw new IllegalStateException("时段名额释放异常，事务回滚");
     }
 
     private Reservation must(long id) { Reservation r = reservationMapper.selectById(id); if (r == null) throw BizException.notFound("RESOURCE_NOT_FOUND", "预约不存在"); return r; }
-    private Reservation mustAdminEditable(long operatorId, long id) { Reservation r = must(id); venueAccess.assertCanManage(operatorId, r.getVenueId()); return r; }
+    private Reservation mustAdminEditable(long operatorId, long id, Integer version) {
+        Reservation r = must(id);
+        venueAccess.assertCanManage(operatorId, r.getVenueId());
+        if (!r.getVersion().equals(version)) throw versionConflict();
+        return r;
+    }
     private Reservation findByKey(long userId, String key) { return reservationMapper.selectOne(new LambdaQueryWrapper<Reservation>().eq(Reservation::getUserId, userId).eq(Reservation::getIdempotencyKey, key)); }
     private ReservationDtos.ReservationDetail replayOrReject(Reservation r, String hash) {
         if (!hash.equals(r.getRequestHash())) throw BizException.conflict("IDEMPOTENCY_KEY_REUSED", "同一 Idempotency-Key 不能用于不同预约参数");
         return toDetailFor(r, r.getUserId(), true);
     }
     private void validateKey(String key) {
-        try { UUID.fromString(key); } catch (Exception e) { throw new BizException(400, "VALIDATION_FAILED", "Idempotency-Key 必须是 UUID", List.of(new FieldErrorItem("Idempotency-Key", "UUID 格式"))); }
+        try { if (!UUID.fromString(key).toString().equalsIgnoreCase(key)) throw new IllegalArgumentException(); } catch (Exception e) { throw new BizException(400, "VALIDATION_FAILED", "Idempotency-Key 必须是 UUID", List.of(new FieldErrorItem("Idempotency-Key", "UUID 格式"))); }
     }
     private ReservationDtos.ReservationDetail toDetailFor(Reservation r, long viewerId, boolean includeOwnerActions) {
         List<String> actions = new ArrayList<>();
         if (includeOwnerActions && r.getUserId().equals(viewerId)) {
-            TimeSlot s = slotMapper.selectById(r.getSlotId());
-            int cancelBefore = s == null ? loadCancelBefore(r.getVenueId()) : loadCancelBefore(r.getVenueId());
-            try { BookingRules.assertUserCancellable(r.getStatus(), r.getBookingDate(), r.getStartTime(), cancelBefore, TimeUtil.now()); actions.add("CANCEL"); } catch (BizException ignored) {}
+            if ("PENDING".equals(r.getStatus()) || "APPROVED".equals(r.getStatus())) {
+                int cutoff = "PENDING".equals(r.getStatus()) ? 0 : loadCancelBefore(r.getVenueId());
+                if (BookingRules.canUserCancel(r.getStatus(), r.getBookingDate(), r.getStartTime(), cutoff, TimeUtil.now())) {
+                    actions.add("CANCEL");
+                }
+            }
             if ("APPROVED".equals(r.getStatus()) || "CHECKED_IN".equals(r.getStatus())) actions.add("VIEW_CHECKIN");
             if ("COMPLETED".equals(r.getStatus())) {
                 ReviewQueryFacade rf = reviewFacadeProvider.getIfAvailable();
@@ -301,7 +316,7 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
         }
         return ReservationDtos.ReservationDetail.of(r, actions);
     }
-    private int loadCancelBefore(long venueId) { Venue v = venueMapper.selectById(venueId); return v == null ? 60 : v.getCancelBeforeMinutes(); }
+    private int loadCancelBefore(long venueId) { Venue v = venueMapper.selectById(venueId); return v == null ? 120 : v.getCancelBeforeMinutes(); }
     private ReservationDtos.ReservationAdminDetail toAdminDetail(Reservation r) {
         List<ApprovalLog> logs = logMapper.selectList(new LambdaQueryWrapper<ApprovalLog>().eq(ApprovalLog::getReservationId, r.getId()).orderByAsc(ApprovalLog::getCreatedAt).orderByAsc(ApprovalLog::getId));
         Set<Long> opIds = logs.stream().map(ApprovalLog::getOperatorId).filter(Objects::nonNull).collect(Collectors.toSet());
@@ -318,14 +333,17 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
     private ReservationSnapshot toSnapshot(Reservation r, UserAccount u) {
         return new ReservationSnapshot(r.getId(), r.getUserId(), r.getVenueId(), r.getVenueName(), r.getVenueLocation(), r.getSlotId(),
                 r.getBookingDate(), r.getStartTime(), r.getEndTime(), r.getPeopleCount(), r.getStatus(), r.getVersion(), r.getPurpose(),
+                r.getCreatedAt(), r.getReviewedAt(), r.getCheckedInAt(),
                 u == null ? "未知用户" : u.getName(), u == null ? "" : u.getCampusId(), u == null ? "" : u.getAccount());
     }
     private void writeLog(Long rid, String from, String to, Long op, String comment, LocalDateTime now) {
         ApprovalLog l = new ApprovalLog(); l.setReservationId(rid); l.setFromStatus(from); l.setToStatus(to); l.setOperatorId(op); l.setComment(comment); l.setCreatedAt(now);
         logMapper.insert(l);
+        if (from == null || List.of("EXPIRED", "CANCELLED", "REJECTED").contains(to)) {
+            cache.invalidate(ReadCache.Group.POPULAR);
+        }
     }
     private String trimToNull(String s) { return s == null || s.isBlank() ? null : s.trim(); }
     private BizException stateInvalid() { return BizException.conflict("RESERVATION_STATE_INVALID", "当前预约状态不允许该操作"); }
     private BizException versionConflict() { return BizException.conflict("VERSION_CONFLICT", "预约状态已被他人修改，请刷新后重试"); }
 }
-

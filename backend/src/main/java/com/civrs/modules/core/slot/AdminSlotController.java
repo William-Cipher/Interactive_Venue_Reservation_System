@@ -28,6 +28,11 @@ public class AdminSlotController {
     public ApiResponse<VenueDtos.SlotBatchResult> batch(@Valid @RequestBody VenueDtos.SlotBatchRequest req) {
         return ApiResponse.ok(service.batchCreate(SecurityUtils.userId(), req));
     }
+    @DeleteMapping("/slots/{id}")
+    public ApiResponse<Boolean> delete(@PathVariable long id, @RequestParam int version) {
+        service.delete(SecurityUtils.userId(), id, version);
+        return ApiResponse.ok(true);
+    }
     @PutMapping("/slots/{id}")
     public ApiResponse<VenueDtos.SlotAdminVO> update(@PathVariable long id, @Valid @RequestBody VenueDtos.SlotUpdate req) {
         return ApiResponse.ok(service.update(SecurityUtils.userId(), id, req));
@@ -37,4 +42,3 @@ public class AdminSlotController {
         return ApiResponse.ok(service.changeStatus(SecurityUtils.userId(), id, req));
     }
 }
-

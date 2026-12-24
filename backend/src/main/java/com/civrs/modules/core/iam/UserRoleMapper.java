@@ -24,7 +24,10 @@ public interface UserRoleMapper {
     @Select("SELECT user_id FROM user_role WHERE role_code = #{roleCode}")
     List<Long> selectUserIdsByRole(@Param("roleCode") String roleCode);
 
+    // Serialize removal and disabling of system administrators before any snapshot reads.
+    @Select("SELECT user_id FROM user_role WHERE role_code = 'SYSTEM_ADMIN' ORDER BY user_id FOR UPDATE")
+    List<Long> lockSystemAdmins();
+
     @Select("SELECT COUNT(DISTINCT ur.user_id) FROM user_role ur JOIN user_account u ON u.id = ur.user_id WHERE ur.role_code = 'SYSTEM_ADMIN' AND u.status = 'ACTIVE' AND ur.user_id != #{excludeUserId}")
     long countOtherActiveAdmins(@Param("excludeUserId") long excludeUserId);
 }
-

@@ -7,6 +7,7 @@ import com.civrs.common.api.ApiResponse;
 import org.springframework.web.bind.annotation.*;
 
 
+@io.swagger.v3.oas.annotations.security.SecurityRequirements
 @RestController
 @RequestMapping("/api/v1/announcements")
 public class UserAnnouncementController {
@@ -17,4 +18,3 @@ public class UserAnnouncementController {
         return ApiResponse.ok(service.publicList(page, pageSize));
     }
 }
-

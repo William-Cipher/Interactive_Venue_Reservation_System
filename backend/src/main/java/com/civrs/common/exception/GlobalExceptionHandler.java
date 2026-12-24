@@ -12,6 +12,9 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.BindException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -45,7 +48,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ApiResponse.error("VALIDATION_FAILED", "参数不合法", null));
     }
 
-    @ExceptionHandler({MissingServletRequestParameterException.class, MethodArgumentTypeMismatchException.class,
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> notFound(NoResourceFoundException e) {
+        return ResponseEntity.status(404).body(ApiResponse.error("RESOURCE_NOT_FOUND", "接口不存在", null));
+    }
+
+    @ExceptionHandler({MissingRequestHeaderException.class, MissingServletRequestPartException.class,
+            MissingServletRequestParameterException.class, MethodArgumentTypeMismatchException.class,
             HttpMessageNotReadableException.class, HttpMediaTypeNotSupportedException.class, IllegalArgumentException.class})
     public ResponseEntity<ApiResponse<Object>> badRequest(Exception e) {
         return ResponseEntity.badRequest().body(ApiResponse.error("BAD_REQUEST", "请求参数格式不正确", null));

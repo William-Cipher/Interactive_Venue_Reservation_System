@@ -33,7 +33,7 @@ public class UserAdminService {
         if (keyword != null && !keyword.isBlank()) qw.and(w -> w.like(UserAccount::getAccount, keyword).or().like(UserAccount::getName, keyword).or().like(UserAccount::getCampusId, keyword));
         qw.in(roleUserIds != null, UserAccount::getId, roleUserIds);
         qw.eq(status != null && !status.isBlank(), UserAccount::getStatus, status);
-        qw.orderByDesc(UserAccount::getCreatedAt);
+        qw.orderByDesc(UserAccount::getCreatedAt, UserAccount::getId);
         var result = userMapper.selectPage(new Page<>(page, pageSize), qw);
         List<IamDtos.UserAdminVO> items = result.getRecords().stream().map(this::toVo).toList();
         return PageResult.of(items, page, pageSize, result.getTotal());
@@ -41,7 +41,9 @@ public class UserAdminService {
 
     @Transactional
     public IamDtos.UserAdminVO updateStatus(long id, IamDtos.StatusPatch req) {
+        roleMapper.lockSystemAdmins();
         UserAccount cur = mustExist(id);
+        if (!cur.getVersion().equals(req.version())) throw versionConflict();
         boolean removingActiveAdmin = "ACTIVE".equals(cur.getStatus()) && "DISABLED".equals(req.status()) && roleMapper.selectRoles(id).contains("SYSTEM_ADMIN");
         if (removingActiveAdmin && roleMapper.countOtherActiveAdmins(id) == 0) throw BizException.conflict("LAST_SYSTEM_ADMIN", "至少需要保留一名启用状态的系统管理员");
         UpdateWrapper<UserAccount> uw = new UpdateWrapper<>();
@@ -52,7 +54,9 @@ public class UserAdminService {
 
     @Transactional
     public IamDtos.UserAdminVO updateRoles(long id, IamDtos.RolesPut req) {
+        roleMapper.lockSystemAdmins();
         UserAccount cur = mustExist(id);
+        if (!cur.getVersion().equals(req.version())) throw versionConflict();
         Set<String> newRoles = new TreeSet<>(req.roles());
         List<String> oldRoles = roleMapper.selectRoles(id);
         boolean losesAdmin = "ACTIVE".equals(cur.getStatus()) && oldRoles.contains("SYSTEM_ADMIN") && !newRoles.contains("SYSTEM_ADMIN");
@@ -76,4 +80,3 @@ public class UserAdminService {
                 roleMapper.selectRoles(u.getId()), u.getStatus(), u.getVersion(), TimeUtil.iso(u.getCreatedAt()));
     }
 }
-

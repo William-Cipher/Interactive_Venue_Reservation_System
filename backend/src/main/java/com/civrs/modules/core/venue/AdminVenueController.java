@@ -26,11 +26,17 @@ public class AdminVenueController {
     @PostMapping("")
     @PreAuthorize("hasRole('SYSTEM_ADMIN')")
     public ApiResponse<VenueDtos.VenueDetail> create(@Valid @RequestBody VenueDtos.VenueUpsert req) {
-        return ApiResponse.ok(service.adminCreate(req));
+        return ApiResponse.ok(service.adminCreate(SecurityUtils.userId(), req));
     }
     @GetMapping("/{id}")
     public ApiResponse<VenueDtos.VenueAdminVO> detail(@PathVariable long id) {
         return ApiResponse.ok(service.adminDetail(SecurityUtils.userId(), id));
+    }
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('SYSTEM_ADMIN')")
+    public ApiResponse<Boolean> delete(@PathVariable long id, @RequestParam int version) {
+        service.delete(SecurityUtils.userId(), id, version);
+        return ApiResponse.ok(true);
     }
     @PutMapping("/{id}")
     public ApiResponse<VenueDtos.VenueAdminVO> update(@PathVariable long id, @Valid @RequestBody VenueDtos.VenueUpsert req) {
@@ -46,4 +52,3 @@ public class AdminVenueController {
         return ApiResponse.ok(service.changeStatus(SecurityUtils.userId(), id, req));
     }
 }
-

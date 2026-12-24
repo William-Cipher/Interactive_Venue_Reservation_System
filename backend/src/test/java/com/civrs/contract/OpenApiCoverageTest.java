@@ -88,7 +88,7 @@ class OpenApiCoverageTest {
             }
         }
 
-        assertEquals(48, expected.size(), "MVP baseline must contain 48 operations");
+        assertEquals(51, expected.size(), "MVP baseline must contain 51 operations");
         assertEquals(expected, actual, "Controller mappings and OpenAPI contract differ");
     }
 

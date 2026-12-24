@@ -7,7 +7,9 @@ import org.apache.ibatis.annotations.Select;
 
 @org.apache.ibatis.annotations.Mapper
 public interface VenueMapper extends BaseMapper<Venue> {
-    @Select("SELECT id FROM venue WHERE id = #{id} FOR UPDATE")
-    Long lockById(@Param("id") long id);
-}
+    @Select("SELECT * FROM venue WHERE id = #{id} FOR SHARE")
+    Venue findForBooking(@Param("id") long id);
 
+    @Select("SELECT * FROM venue WHERE id = #{id} FOR UPDATE")
+    Venue lockById(@Param("id") long id);
+}

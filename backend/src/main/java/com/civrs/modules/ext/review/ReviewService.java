@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.civrs.common.api.PageResult;
+import com.civrs.common.cache.ReadCache;
 import com.civrs.common.exception.BizException;
 import com.civrs.common.util.Ids;
 import com.civrs.common.util.PageRules;
@@ -30,13 +31,15 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class ReviewService implements ReviewQueryFacade {
+    private final ReadCache cache;
     private final ReviewMapper reviewMapper;
     private final ReservationQueryFacade reservationQuery;
     private final VenueAccessFacade venueAccess;
     private final TransactionTemplate txTemplate;
 
-    public ReviewService(ReviewMapper reviewMapper, ReservationQueryFacade reservationQuery,
+    public ReviewService(ReadCache cache, ReviewMapper reviewMapper, ReservationQueryFacade reservationQuery,
                          VenueAccessFacade venueAccess, TransactionTemplate txTemplate) {
+        this.cache = cache;
         this.reviewMapper = reviewMapper; this.reservationQuery = reservationQuery; this.venueAccess = venueAccess; this.txTemplate = txTemplate;
     }
 
@@ -56,6 +59,7 @@ public class ReviewService implements ReviewQueryFacade {
                 item.setAnonymousFlag(Boolean.TRUE.equals(req.anonymous())); item.setStatus("PUBLISHED"); item.setVersion(0); item.setCreatedAt(now); item.setUpdatedAt(now);
                 reviewMapper.insert(item); return item;
             });
+            cache.invalidate(ReadCache.Group.VENUES);
             return toMy(r, displayName(s.applicantName(), Boolean.TRUE.equals(r.getAnonymousFlag())));
         } catch (DuplicateKeyException e) {
             throw BizException.conflict("REVIEW_ALREADY_EXISTS", "该预约已提交过评价");
@@ -116,6 +120,7 @@ public class ReviewService implements ReviewQueryFacade {
         uw.eq("id", reviewId).eq("version", req.version()).set("status", req.status()).set("hide_reason", trimToNull(req.reason()))
           .set("version", r.getVersion() + 1).set("updated_at", TimeUtil.now());
         if (reviewMapper.update(null, uw) != 1) throw BizException.conflict("VERSION_CONFLICT", "评价已被其他管理员修改，请刷新后重试");
+        cache.invalidate(ReadCache.Group.VENUES);
         Review fresh = reviewMapper.selectById(reviewId);
         ReservationSnapshot s = reservationQuery.findSnapshot(fresh.getReservationId()).orElse(null);
         String realName = s == null ? "用户" : s.applicantName();
@@ -168,4 +173,3 @@ public class ReviewService implements ReviewQueryFacade {
         return 0;
     }
 }
-

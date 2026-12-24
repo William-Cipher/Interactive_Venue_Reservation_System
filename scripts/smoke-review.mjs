@@ -14,9 +14,23 @@ async function req(method, path, body, token) {
 }
 function assert(cond, msg) { if (!cond) throw new Error("REVIEW ASSERT FAILED: " + msg); }
 
-const login = await req("POST", "/auth/login", { account: state.account, password: state.password });
+const login = await req("POST", "/auth/login", { account: state.account, password: "User@123456" });
 assert(login.status === 200 && login.body.code === "OK", "login for review phase");
 const token = login.body.data.accessToken;
+
+const path = `/reservations/${state.reservationId}`;
+let detail;
+for (let i = 0; i < 100; i++) {
+  detail = (await req("GET", path, undefined, token)).body.data;
+  if (detail?.status === "COMPLETED") break;
+  assert(detail?.status === "CHECKED_IN", "unexpected state before completion");
+  await new Promise(resolve => setTimeout(resolve, 1000));
+}
+assert(detail?.status === "COMPLETED" && detail.allowedActions.includes("CREATE_REVIEW"), "scheduler completed booking");
+const admin = await req("POST", "/auth/login", {account:"admin", password:"Admin@123456"});
+const stats = await req("GET", `/admin/stats/overview?from=${state.date}&to=${state.date}&venueId=${state.venueId}`, undefined, admin.body.data.accessToken);
+assert(stats.body.data.statusCounts.COMPLETED === 2 && Math.abs(stats.body.data.completionRate - 2/3) < 0.001,
+  "completion rate counts two finished and one cancelled, excludes future reservations");
 
 const created = await req("POST", "/reviews", { reservationId: String(state.reservationId), rating: 5, content: "场地整洁、签到顺利，推荐！" }, token);
 assert(created.status === 200 && created.body.code === "OK", `create review after COMPLETED failed: ${JSON.stringify(created.body)}`);

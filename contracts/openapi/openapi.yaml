@@ -122,6 +122,8 @@ paths:
     $ref: ./core-user.yaml#/paths/~1reservations~1{id}
   /reservations/{id}/cancel:
     $ref: ./core-user.yaml#/paths/~1reservations~1{id}~1cancel
+  /reservations/{id}/checkin:
+    $ref: ./ext.yaml#/paths/~1reservations~1{id}~1checkin
   /reservations/{id}/checkin-ticket:
     $ref: ./ext.yaml#/paths/~1reservations~1{id}~1checkin-ticket
   /reviews:

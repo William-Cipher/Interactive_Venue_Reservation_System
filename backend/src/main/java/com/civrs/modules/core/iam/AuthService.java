@@ -34,8 +34,8 @@ public class AuthService {
 
     @Transactional
     public IamDtos.AuthToken register(IamDtos.RegisterRequest req) {
-        if (!PWD_RULE.matcher(req.password()).matches()) {
-            throw new BizException(400, "VALIDATION_FAILED", "密码须为 8-64 位且同时包含字母和数字",
+        if (!PWD_RULE.matcher(req.password()).matches() || req.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new BizException(400, "VALIDATION_FAILED", "密码须为 8-64 位且同时包含字母和数字，UTF-8 编码最多 72 字节",
                     List.of(new FieldErrorItem("password", "至少 8 位，需包含字母和数字")));
         }
         if (userMapper.selectCount(new LambdaQueryWrapper<UserAccount>().eq(UserAccount::getAccount, req.account())) > 0) {
@@ -59,7 +59,7 @@ public class AuthService {
     public IamDtos.AuthToken login(IamDtos.LoginRequest req, String ip) {
         rateLimiter.assertAllowed(req.account(), ip);
         UserAccount u = userMapper.selectOne(new LambdaQueryWrapper<UserAccount>().eq(UserAccount::getAccount, req.account()));
-        if (u == null || !encoder.matches(req.password(), u.getPasswordHash())) {
+        if (u == null || req.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72 || !encoder.matches(req.password(), u.getPasswordHash())) {
             rateLimiter.onFailure(req.account(), ip);
             throw new BizException(401, "BAD_CREDENTIALS", "账号或密码错误");
         }
@@ -84,4 +84,3 @@ public class AuthService {
         return new IamDtos.CurrentUser(String.valueOf(u.getId()), u.getAccount(), u.getName(), u.getCampusId(), u.getCampusIdentity(), roles, u.getStatus());
     }
 }
-

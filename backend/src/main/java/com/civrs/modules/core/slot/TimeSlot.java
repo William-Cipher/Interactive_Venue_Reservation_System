@@ -24,6 +24,15 @@ public class TimeSlot {
 
     private Integer reservedCount;
 
+    private Boolean exclusiveBooking;
+
+    public Boolean getExclusiveBooking() { return exclusiveBooking; }
+    public void setExclusiveBooking(Boolean exclusiveBooking) { this.exclusiveBooking = exclusiveBooking; }
+
+    public int remaining() {
+        return Boolean.TRUE.equals(exclusiveBooking) && reservedCount > 0 ? 0 : capacity - reservedCount;
+    }
+
     private String status;
 
     private Integer version;

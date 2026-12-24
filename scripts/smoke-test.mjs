@@ -39,6 +39,9 @@ const adminToken = ok(await req("POST", "/auth/login", { body: { account: "admin
 const managerToken = ok(await req("POST", "/auth/login", { body: { account: "venueadmin", password: "Admin@123456" } }), "venue admin login").accessToken;
 const stuLogin = ok(await req("POST", "/auth/login", { body: { account: "student01", password: "User@123456" } }), "student login");
 const stuToken = stuLogin.accessToken;
+code(await req("POST", "/reservations"), 401, "UNAUTHORIZED", "anonymous booking");
+ok(await req("GET", "/venues"), "anonymous venue list");
+ok(await req("GET", "/announcements"), "anonymous announcements");
 assert(stuLogin.user.roles.includes("USER"), "student has USER role");
 
 const regBody = { account: `smoke_${suffix}`.slice(0, 28), password: "SmokePass123", name: "冒烟用户", campusId: `C${suffix}`.slice(0, 20), campusIdentity: "STUDENT" };
@@ -49,19 +52,43 @@ code(await req("POST", "/auth/register", { body: regBody }), 409, "ACCOUNT_ALREA
 code(await req("GET", "/admin/users", { token: regToken }), 403, "FORBIDDEN", "ordinary user blocked from admin users");
 
 // Venue scope protection
-const scopeVenue = ok(await req("POST", "/admin/venues", { token: adminToken, body: { name: `范围隔离场地-${suffix}`, type: "研讨室", location: "测试楼 101", capacity: 20, description: "scope test", openTime: "00:00:00", closeTime: "23:59:59", rules: { maxAdvanceDays: 14, cancelBeforeMinutes: 0, maxPeoplePerBooking: 20 } } }), "system admin creates venue");
+const scopeVenue = ok(await req("POST", "/admin/venues", { token: adminToken, body: { name: `范围隔离场地-${suffix}`, type: "研讨室", location: "测试楼 101", capacity: 20, description: "scope test", openTime: "00:00:00", closeTime: "23:59:59", rules: { maxAdvanceDays: 14, cancelBeforeMinutes: 120, maxPeoplePerBooking: 20 } } }), "system admin creates venue");
 code(await req("PATCH", `/admin/venues/${scopeVenue.id}/status`, { token: managerToken, body: { status: "MAINTENANCE", version: scopeVenue.version } }), 403, "VENUE_SCOPE_FORBIDDEN", "venue manager cannot manage unassigned venue");
+
+// Unused slots and venues can be removed without affecting history.
+const adminVenue = body => req("POST", "/admin/venues", {token:adminToken, body});
+const temp = ok(await adminVenue({ ...scopeVenue, name: `删除测试-${suffix}` }), "create temporary venue");
+const day = dateStr(4);
+const tmpWindow = { startTime:"08:00:00", endTime:"09:00:00", capacity:5 };
+const tmpBatch = windows => req("POST", "/admin/slots/batch", {token:adminToken, body:{
+  venueId:temp.id, startDate:day, endDate:day, daysOfWeek:[1,2,3,4,5,6,7], windows }});
+const parallel = await Promise.all([tmpBatch([tmpWindow]), tmpBatch([{...tmpWindow, endTime:"09:30:00"}])]);
+assert(parallel.filter(r => r.status === 200).length === 1 && parallel.some(r => r.body.code === "SLOT_OVERLAP"), "parallel overlap rejected");
+const tmpSlot = ok(await req("GET", `/venues/${temp.id}/slots?date=${day}`), "temporary slot").items[0];
+code(await req("DELETE", `/admin/slots/${tmpSlot.slotId}?version=2`, {token:adminToken}), 409, "VERSION_CONFLICT", "delete old version");
+ok(await req("DELETE", `/admin/slots/${tmpSlot.slotId}?version=0`, {token:adminToken}), "delete unused slot");
+ok(await req("DELETE", `/admin/venues/${temp.id}?version=0`, {token:adminToken}), "delete unused venue");
+code(await req("GET", `/venues/${temp.id}`), 404, "RESOURCE_NOT_FOUND", "deleted venue unavailable");
+const announcement = ok(await req("POST", "/admin/announcements", {token:adminToken, body:{
+  title:`测试公告-${suffix}`, content:"请遵守预约时间", status:"PUBLISHED",
+  startAt:new Date(Date.now()-60_000).toISOString(), endAt:new Date(Date.now()+60_000).toISOString() }}), "publish announcement");
+const publicNews = async () => ok(await req("GET", "/announcements"), "public announcements").items;
+assert((await publicNews()).some(n => n.id === announcement.id), "published notice visible");
+ok(await req("PUT", `/admin/announcements/${announcement.id}`, {token:adminToken, body:{...announcement,status:"OFFLINE"}}), "offline notice");
+assert(!(await publicNews()).some(n => n.id === announcement.id), "offline notice invisible");
 
 // Concurrency oversell protection on a dedicated slot of capacity 3
 const tomorrow = dateStr(1);
 const dow = new Date(tomorrow + "T12:00:00Z").getUTCDay() || 7;
-ok(await req("POST", "/admin/slots/batch", { token: adminToken, body: { venueId: scopeVenue.id, startDate: tomorrow, endDate: tomorrow, daysOfWeek: [dow], windows: [{ startTime: "10:00:00", endTime: "12:00:00", capacity: 3 }] } }), "create capacity-3 slot");
+ok(await req("POST", "/admin/slots/batch", { token: adminToken, body: { venueId: scopeVenue.id, startDate: tomorrow, endDate: tomorrow, daysOfWeek: [dow], windows: [{ startTime: "10:00:00", endTime: "12:00:00", capacity: 3, exclusive: false }] } }), "create capacity-3 slot");
 const adminSlots = ok(await req("GET", `/admin/venues/${scopeVenue.id}/slots?startDate=${tomorrow}&endDate=${tomorrow}`, { token: adminToken }), "query admin slots");
 const cSlot = adminSlots.find((s) => s.startTime === "10:00:00" && s.capacity === 3);
 assert(cSlot, "capacity-3 slot exists");
 
 const racers = [];
-for (let i = 0; i < 6; i++) {
+const contenderCount = Number(process.env.SMOKE_USERS || "6");
+assert(Number.isInteger(contenderCount) && contenderCount >= 6 && contenderCount <= 50, "SMOKE_USERS must be 6..50");
+for (let i = 0; i < contenderCount; i++) {
   const b = { account: `race_${suffix}_${i}`.slice(0, 28), password: "SmokePass123", name: `并发${i}`, campusId: `R${suffix}${i}`.slice(0, 20), campusIdentity: "STUDENT" };
   racers.push(ok(await req("POST", "/auth/register", { body: b }), `register racer ${i}`).accessToken);
 }
@@ -71,8 +98,59 @@ const raceResults = await Promise.all(racers.map((token, i) => req("POST", "/res
 const winners = raceResults.filter((r) => r.status === 200);
 const losers = raceResults.filter((r) => r.status === 409);
 assert(winners.length === 3, `expected exactly 3 winners, got ${winners.length}`);
-assert(losers.every((r) => r.body.code === "SLOT_FULL"), "all losers get SLOT_FULL: " + JSON.stringify(losers.map((r) => ({ status: r.status, code: r.body?.code, message: r.body?.message }))));
-console.log("Concurrency test PASS: 6 requests -> 3 winners, 3 SLOT_FULL");
+assert(losers.length === racers.length - 3 && losers.every((r) => r.body.code === "SLOT_FULL"), "all losers get SLOT_FULL: " + JSON.stringify(losers.map((r) => ({ status: r.status, code: r.body?.code, message: r.body?.message }))));
+console.log(`Shared mode PASS: ${racers.length} requests -> 3 winners, ${losers.length} SLOT_FULL`);
+
+// Default exclusive mode lets a group reserve the entire room.
+const batch = (windows) => req("POST", "/admin/slots/batch", { token: adminToken,
+  body: { venueId: scopeVenue.id, startDate: tomorrow, endDate: tomorrow, daysOfWeek: [dow], windows } });
+const exactWindow = { startTime: "14:00:00", endTime: "16:00:00", capacity: 20 };
+ok(await batch([exactWindow]), "create exclusive slot");
+code(await batch([{ ...exactWindow, startTime: "13:00:00" }]), 409, "SLOT_OVERLAP", "reject overlap");
+code(await batch([{ ...exactWindow, capacity: 21 }]), 400, "VALIDATION_FAILED", "capacity bound");
+const loadWindow = async () => ok(await req("GET", `/venues/${scopeVenue.id}/slots?date=${tomorrow}`), "public slots")
+  .items.find(s => s.startTime === exactWindow.startTime);
+const exclusive = await loadWindow();
+assert(exclusive.exclusive && exclusive.remaining === 20, "default mode is exclusive");
+const booking = { venueId: scopeVenue.id, slotId: exclusive.slotId, bookingDate: tomorrow, purpose: "整场预约", peopleCount: 2 };
+const book = (token, key = crypto.randomUUID()) => req("POST", "/reservations", {
+  token, body: booking, headers: { "Idempotency-Key": key }
+});
+code(await req("POST", "/reservations", { token: regToken, body: booking }), 400, "BAD_REQUEST", "missing idempotency key");
+code(await book(adminToken), 403, "FORBIDDEN", "admin account cannot book");
+const concurrentKey = crypto.randomUUID();
+const retries = await Promise.all(Array.from({ length: 10 }, () => book(regToken, concurrentKey)));
+const idSet = new Set(retries.map(r => ok(r, "concurrent idempotent retry").id));
+assert(idSet.size === 1, "all retries replay one booking");
+const reserved = retries[0].body.data;
+assert(reserved.allowedActions.includes("CANCEL"), "owner has cancel action on create");
+code(await book(regToken), 409, "DUPLICATE_ACTIVE_RESERVATION", "duplicate with a new key");
+code(await book(stuToken), 409, "SLOT_FULL", "exclusive means one order");
+assert((await loadWindow()).remaining === 0, "exclusive slot unavailable even for a small group");
+for (const action of ["reject", "cancel", "approve"]) {
+  code(await req("POST", `/admin/reservations/${reserved.id}/${action}`, {
+    token: adminToken, body: { version: reserved.version + 1, reason: "旧页面" }
+  }), 409, "VERSION_CONFLICT", "wrong version " + action);
+}
+code(await req("PUT", `/admin/slots/${exclusive.slotId}`, { token: adminToken,
+  body: { ...exactWindow, version: 1, startTime: "14:30:00" } }), 409, "SLOT_HAS_ACTIVE_RESERVATIONS", "cannot move occupied slot");
+code(await req("PATCH", `/admin/venues/${scopeVenue.id}/status`, {token: adminToken,
+  body: {status:"MAINTENANCE", version:0}}), 409, "VENUE_HAS_ACTIVE_RESERVATIONS", "cannot close occupied venue");
+ok(await req("POST", `/reservations/${reserved.id}/cancel`, {token:regToken, body:{version: reserved.version}}), "cancel exclusive");
+assert((await loadWindow()).remaining === 20, "exclusive capacity restored");
+const result = await Promise.all(racers.map(token => book(token)));
+assert(result.filter(r => r.status === 200).length === 1 &&
+       result.filter(r => r.status === 409 && r.body.code === "SLOT_FULL").length === racers.length - 1, "one exclusive winner");
+console.log("Exclusive mode PASS: 10 retries -> 1 order, " + racers.length + " users -> 1 winner");
+const filtered = ok(await req("GET", `/admin/reservations?userId=${regUser.user.id}`, {token: adminToken}), "filter user");
+assert(filtered.total === 1 && filtered.items[0].id === reserved.id, "admin sees selected user only");
+const account = ok(await req("GET", `/admin/users?keyword=${regBody.account}`, { token: adminToken }), "find account").items[0];
+const setStatus = (status, version) => req("PATCH", `/admin/users/${account.id}/status`, {token: adminToken, body:{status,version}});
+const disabled = ok(await setStatus("DISABLED", account.version), "disable user");
+code(await book(regToken), 401, "UNAUTHORIZED", "disabled account old token");
+code(await req("POST", "/auth/login", {body: {account:regBody.account, password:regBody.password}}), 403, "ACCOUNT_DISABLED", "disabled login");
+ok(await setStatus("ACTIVE", disabled.version), "restore user");
+code(await req("DELETE", `/admin/venues/${scopeVenue.id}?version=0`, {token:adminToken}), 409, "VENUE_HAS_HISTORY", "protect history");
 
 // Idempotency, approval notification, cancellation & rebooking
 const venList = ok(await req("GET", "/venues?page=1&pageSize=50", { token: regToken }), "list venues");
@@ -119,21 +197,34 @@ assert(rejected.status === "REJECTED" && rejected.rejectReason === "时段调整
 
 // Privacy: non-owner sees 404
 code(await req("GET", `/reservations/${r1.id}`, { token: regToken }), 200, "OK", "owner detail");
-const secondUserToken = ok(await req("POST", "/auth/login", { body: { account: racers[0] ? "student01" : "none", password: "User@123456" } }), "login student01").accessToken;
+const secondUserToken = stuToken;
 code(await req("GET", `/reservations/${first.id}`, { token: secondUserToken }), 404, "RESOURCE_NOT_FOUND", "non-owner reservation detail returns 404");
 
-// Check-in workflow on a dynamic slot starting 10 minutes from now (window is already open)
-const now = new Date();
-const startP = shanghaiParts(new Date(now.getTime() + 10 * 60000));
-const endP = shanghaiParts(new Date(now.getTime() + 50 * 60000));
+// Keep this window short so the real scheduler can finish the booking for smoke-review.
+const start = new Date(Date.now() + 30_000);
+if (shanghaiParts(start).date !== shanghaiParts(new Date(+start + 10_000)).date) {
+  start.setTime(+start + 11_000);
+}
+const startP = shanghaiParts(start);
+const endP = shanghaiParts(new Date(+start + 10_000));
 let checkedInReservationId = null;
 let checkVenueId = null;
 if (startP.date === endP.date) {
   const inDow = new Date(startP.date + "T12:00:00Z").getUTCDay() || 7;
-  ok(await req("POST", "/admin/slots/batch", { token: adminToken, body: { venueId: scopeVenue.id, startDate: startP.date, endDate: startP.date, daysOfWeek: [inDow], windows: [{ startTime: startP.time, endTime: endP.time, capacity: 5 }] } }), "create checkin slot");
+  ok(await req("POST", "/admin/slots/batch", { token: adminToken, body: { venueId: scopeVenue.id, startDate: startP.date, endDate: startP.date, daysOfWeek: [inDow], windows: [{ startTime: startP.time, endTime: endP.time, capacity: 5, exclusive: false }] } }), "create checkin slot");
   const cs = ok(await req("GET", `/admin/venues/${scopeVenue.id}/slots?startDate=${startP.date}&endDate=${startP.date}`, { token: adminToken }), "find checkin slot").find((s) => s.startTime === startP.time);
   assert(cs, "checkin slot created");
   const chkBody = { venueId: scopeVenue.id, slotId: cs.id, bookingDate: startP.date, purpose: "签到流程验证", peopleCount: 1 };
+  const selfCreate = () => req("POST", "/reservations", { token: regToken, body: chkBody, headers: { "Idempotency-Key": crypto.randomUUID() } });
+  const late = ok(await selfCreate(), "near-start pending");
+  ok(await req("POST", `/reservations/${late.id}/cancel`, {token:regToken, body:{version:late.version}}), "pending cancel inside two hours");
+  const selfOrder = ok(await selfCreate(), "self checkin order");
+  const ready = ok(await req("POST", `/admin/reservations/${selfOrder.id}/approve`, {token:adminToken, body:{version:selfOrder.version}}), "approve self checkin");
+  code(await req("POST", `/reservations/${ready.id}/cancel`, {token:regToken, body:{version:ready.version}}), 409, "RESERVATION_STATE_INVALID", "approved inside two hours");
+  const self = token => req("POST", `/reservations/${ready.id}/checkin`, {token, body:{version:ready.version}});
+  code(await self(stuToken), 404, "RESOURCE_NOT_FOUND", "another user cannot check in");
+  assert(ok(await self(regToken), "self checkin").reservation.status === "CHECKED_IN", "self checkin succeeds");
+  code(await self(regToken), 409, "CHECKIN_DUPLICATE", "self checkin once");
   // Use student01 account to keep review smoke simple
   const booked = ok(await req("POST", "/reservations", { token: stuToken, body: chkBody, headers: { "Idempotency-Key": crypto.randomUUID() } }), "book checkin slot");
   const app = ok(await req("POST", `/admin/reservations/${booked.id}/approve`, { token: adminToken, body: { version: booked.version } }), "approve checkin booking");
@@ -147,7 +238,7 @@ if (startP.date === endP.date) {
   assert(dup.status === 409, "duplicate check-in rejected with 409");
   checkedInReservationId = done.reservation.id;
   checkVenueId = scopeVenue.id;
-  writeFileSync(stateFile, JSON.stringify({ reservationId: checkedInReservationId, account: "student01", password: "User@123456", venueId: checkVenueId }, null, 2));
+  writeFileSync(stateFile, JSON.stringify({ reservationId: checkedInReservationId, account: "student01", venueId: checkVenueId, date: startP.date }, null, 2));
 }
 
 // Review must be rejected before COMPLETED
@@ -161,5 +252,7 @@ const stats = ok(await req("GET", `/admin/stats/overview?from=${statFrom}&to=${s
 assert(stats.bookingTotal === Object.values(stats.statusCounts).reduce((a, b) => a + b, 0), "statusCounts sum equals bookingTotal");
 assert(stats.dailyTrend.length === 38, "dailyTrend fills every calendar day");
 
+assert(stats.popularSlots.length > 0 && stats.activeByVenue.some(s => s.venueId === scopeVenue.id && s.activeCount === 4), "scope venue has 4 active bookings");
+code(await req("GET", `/admin/stats/overview?from=${statFrom}&to=${statTo}&venueId=${scopeVenue.id}`, {token: managerToken}), 403, "VENUE_SCOPE_FORBIDDEN", "stats scope");
 console.log("ALL HTTP SMOKE CHECKS PASSED ✅");
 if (checkedInReservationId) console.log(`Next review phase state saved to ${stateFile} (reservation ${checkedInReservationId})`);

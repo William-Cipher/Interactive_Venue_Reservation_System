@@ -125,6 +125,7 @@ paths:
           $ref: ./shared.yaml#/components/responses/InternalError
   /venues:
     get:
+      security: []
       summary: 用户端场地列表
       operationId: listVenues
       tags:
@@ -182,6 +183,14 @@ paths:
         '500':
           $ref: ./shared.yaml#/components/responses/InternalError
       parameters:
+      - name: name
+        in: query
+        schema:
+          type: string
+      - name: location
+        in: query
+        schema:
+          type: string
       - name: keyword
         in: query
         required: false
@@ -211,6 +220,7 @@ paths:
           default: 10
   /venues/{id}:
     get:
+      security: []
       summary: 场地详情
       operationId: getVenue
       tags:
@@ -253,6 +263,7 @@ paths:
           pattern: ^[1-9]\d*$
   /venues/{id}/slots:
     get:
+      security: []
       summary: 按日期查询可预约时段
       operationId: listVenueSlots
       tags:

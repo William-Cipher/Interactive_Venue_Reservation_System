@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.civrs.common.api.PageResult;
+import com.civrs.common.cache.ReadCache;
 import com.civrs.common.exception.BizException;
 import com.civrs.common.util.Ids;
 import com.civrs.common.util.PageRules;
@@ -15,7 +16,12 @@ import com.civrs.modules.core.api.VenueScope;
 import com.civrs.modules.core.iam.UserAccount;
 import com.civrs.modules.core.iam.UserAccountMapper;
 import com.civrs.modules.core.iam.UserRoleMapper;
+import com.civrs.modules.core.reservation.Reservation;
 import com.civrs.modules.core.reservation.ReservationMapper;
+import com.civrs.modules.core.slot.TimeSlot;
+import com.civrs.modules.core.slot.TimeSlotMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.civrs.modules.ext.api.RatingSummary;
 import com.civrs.modules.ext.api.ReviewQueryFacade;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -30,6 +36,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class VenueService implements VenueAccessFacade {
+    private static final Logger log = LoggerFactory.getLogger(VenueService.class);
+    private final ReadCache cache;
+    private final TimeSlotMapper slotMapper;
     private final VenueMapper venueMapper;
     private final VenueManagerMapper managerMapper;
     private final UserRoleMapper roleMapper;
@@ -38,9 +47,11 @@ public class VenueService implements VenueAccessFacade {
     private final ObjectProvider<ReviewQueryFacade> reviewFacadeProvider;
     private final ObjectMapper objectMapper;
 
-    public VenueService(VenueMapper venueMapper, VenueManagerMapper managerMapper, UserRoleMapper roleMapper,
+    public VenueService(ReadCache cache, TimeSlotMapper slotMapper, VenueMapper venueMapper, VenueManagerMapper managerMapper, UserRoleMapper roleMapper,
                         UserAccountMapper userMapper, ReservationMapper reservationMapper,
                         ObjectProvider<ReviewQueryFacade> reviewFacadeProvider, ObjectMapper objectMapper) {
+        this.cache = cache;
+        this.slotMapper = slotMapper;
         this.venueMapper = venueMapper; this.managerMapper = managerMapper; this.roleMapper = roleMapper;
         this.userMapper = userMapper; this.reservationMapper = reservationMapper;
         this.reviewFacadeProvider = reviewFacadeProvider; this.objectMapper = objectMapper;
@@ -50,6 +61,7 @@ public class VenueService implements VenueAccessFacade {
     public VenueScope scopeOf(long operatorId) {
         List<String> roles = roleMapper.selectRoles(operatorId);
         if (roles.contains("SYSTEM_ADMIN")) return new VenueScope(true, Set.of());
+        if (!roles.contains("VENUE_ADMIN")) return new VenueScope(false, Set.of());
         List<Long> ids = managerMapper.selectVenueIdsByUser(operatorId);
         return new VenueScope(false, new HashSet<>(ids));
     }
@@ -60,10 +72,21 @@ public class VenueService implements VenueAccessFacade {
         if (!scope.all() && !scope.venueIds().contains(venueId)) throw BizException.forbidden("VENUE_SCOPE_FORBIDDEN", "你不是该场地的负责人，无权操作");
     }
 
-    public PageResult<VenueDtos.VenueSummary> listUser(long page, long pageSize, String keyword, String type) {
+    public PageResult<VenueDtos.VenueSummary> listUser(long page, long pageSize, String keyword, String type, String name, String location) {
         PageRules.check(page, pageSize);
+        if (page == 1 && (pageSize == 9 || pageSize == 10) && keyword == null && type == null && name == null && location == null) {
+            return cache.get(ReadCache.Group.VENUES, String.valueOf(pageSize), new TypeReference<>() {},
+                    () -> queryVenues(page, pageSize, null, null, null, null));
+        }
+        return queryVenues(page, pageSize, keyword, type, name, location);
+    }
+
+    private PageResult<VenueDtos.VenueSummary> queryVenues(long page, long pageSize, String keyword,
+                                                           String type, String name, String location) {
         LambdaQueryWrapper<Venue> qw = new LambdaQueryWrapper<>();
         qw.in(Venue::getStatus, List.of("OPEN", "MAINTENANCE"));
+        qw.like(name != null && !name.isBlank(), Venue::getName, name);
+        qw.like(location != null && !location.isBlank(), Venue::getLocation, location);
         qw.eq(type != null && !type.isBlank(), Venue::getType, type);
         if (keyword != null && !keyword.isBlank()) qw.and(w -> w.like(Venue::getName, keyword).or().like(Venue::getLocation, keyword));
         qw.orderByAsc(Venue::getId);
@@ -100,7 +123,7 @@ public class VenueService implements VenueAccessFacade {
     }
 
     @Transactional
-    public VenueDtos.VenueDetail adminCreate(VenueDtos.VenueUpsert req) {
+    public VenueDtos.VenueDetail adminCreate(long operatorId, VenueDtos.VenueUpsert req) {
         LocalTime open = LocalTime.parse(req.openTime()), close = LocalTime.parse(req.closeTime());
         validateUpsert(req, open, close);
         LocalDateTime now = TimeUtil.now();
@@ -108,39 +131,54 @@ public class VenueService implements VenueAccessFacade {
         apply(v, req, open, close);
         v.setStatus("OPEN"); v.setVersion(0); v.setCreatedAt(now); v.setUpdatedAt(now);
         venueMapper.insert(v);
+        cache.invalidate(ReadCache.Group.VENUES);
+        log.info("venue created id={} operator={}", v.getId(), operatorId);
         return toDetail(v, new RatingSummary(0.0, 0));
     }
 
     @Transactional
     public VenueDtos.VenueAdminVO adminUpdate(long operatorId, long id, VenueDtos.VenueUpsert req) {
-        Venue cur = mustVenue(id);
+        Venue cur = lockVenue(id);
         assertCanManage(operatorId, id);
         if (req.version() == null) throw BizException.badRequest("VALIDATION_FAILED", "version 必填");
         LocalTime open = LocalTime.parse(req.openTime()), close = LocalTime.parse(req.closeTime());
         validateUpsert(req, open, close);
+        if (req.capacity() < cur.getCapacity() || open.isAfter(cur.getOpenTime()) || close.isBefore(cur.getCloseTime())) {
+            LocalDateTime now = TimeUtil.now();
+            boolean invalid = slotMapper.exists(new LambdaQueryWrapper<TimeSlot>()
+                    .eq(TimeSlot::getVenueId, id)
+                    .apply("TIMESTAMP(booking_date, end_time) > {0}", now)
+                    .and(w -> w.gt(TimeSlot::getCapacity, req.capacity()).or().lt(TimeSlot::getStartTime, open)
+                            .or().gt(TimeSlot::getEndTime, close)));
+            if (invalid) throw BizException.conflict("VENUE_SLOT_CONFLICT", "请先调整超出新容量或开放时间的时段");
+        }
         UpdateWrapper<Venue> uw = new UpdateWrapper<>();
         uw.eq("id", id).eq("version", req.version());
         fillUpdate(uw, req, open, close);
         if (venueMapper.update(null, uw) != 1) throw versionConflict();
+        cache.invalidate(ReadCache.Group.VENUES);
+        log.info("venue changed id={} operator={} version={}", id, operatorId, req.version() + 1);
         return adminDetail(operatorId, id);
     }
 
     @Transactional
     public VenueDtos.VenueAdminVO changeStatus(long operatorId, long id, VenueDtos.StatusVenuePatch req) {
-        Venue cur = mustVenue(id);
+        Venue cur = lockVenue(id);
         assertCanManage(operatorId, id);
-        if ("CLOSED".equals(req.status()) && reservationMapper.countActiveForVenue(id, TimeUtil.now()) > 0) {
+        if (!"OPEN".equals(req.status()) && reservationMapper.countActiveForVenue(id, TimeUtil.now()) > 0) {
             throw BizException.conflict("VENUE_HAS_ACTIVE_RESERVATIONS", "场地仍有未来有效预约，请先取消或驳回相关预约");
         }
         UpdateWrapper<Venue> uw = new UpdateWrapper<>();
         uw.eq("id", id).eq("version", req.version()).set("status", req.status()).set("version", cur.getVersion() + 1).set("updated_at", TimeUtil.now());
         if (venueMapper.update(null, uw) != 1) throw versionConflict();
+        cache.invalidate(ReadCache.Group.VENUES);
+        log.info("venue changed id={} operator={} version={}", id, operatorId, req.version() + 1);
         return adminDetail(operatorId, id);
     }
 
     @Transactional
     public VenueDtos.ManagersView updateManagers(long id, VenueDtos.ManagersPut req) {
-        Venue cur = mustVenue(id);
+        Venue cur = lockVenue(id);
         Set<Long> newIds = new LinkedHashSet<>();
         for (String s : req.managerIds()) newIds.add(Ids.parse(s, "managerIds"));
         if (!newIds.isEmpty()) {
@@ -158,6 +196,7 @@ public class VenueService implements VenueAccessFacade {
         for (Long oldUid : oldIds) {
             if (!newIds.contains(oldUid) && managerMapper.selectVenueIdsByUser(oldUid).isEmpty()) {
                 roleMapper.deleteRole(oldUid, "VENUE_ADMIN");
+                if (roleMapper.selectRoles(oldUid).isEmpty()) roleMapper.insertRole(oldUid, "USER");
             }
         }
         UpdateWrapper<Venue> uw = new UpdateWrapper<>();
@@ -165,6 +204,26 @@ public class VenueService implements VenueAccessFacade {
         if (venueMapper.update(null, uw) != 1) throw versionConflict();
         List<String> resultIds = newIds.stream().map(String::valueOf).sorted().toList();
         return new VenueDtos.ManagersView(String.valueOf(id), resultIds, cur.getVersion() + 1);
+    }
+
+    @Transactional
+    public void delete(long operatorId, long id, int version) {
+        Venue v = lockVenue(id);
+        if (v.getVersion() != version) throw versionConflict();
+        if (reservationMapper.exists(new LambdaQueryWrapper<Reservation>().eq(Reservation::getVenueId, id))) {
+            throw BizException.conflict("VENUE_HAS_HISTORY", "场地已有预约记录，请改为关闭场地");
+        }
+        updateManagers(id, new VenueDtos.ManagersPut(List.of(), version));
+        slotMapper.delete(new LambdaQueryWrapper<TimeSlot>().eq(TimeSlot::getVenueId, id));
+        venueMapper.deleteById(id);
+        cache.invalidate(ReadCache.Group.VENUES);
+        log.info("venue deleted id={} operator={}", id, operatorId);
+    }
+
+    private Venue lockVenue(long id) {
+        Venue v = venueMapper.lockById(id);
+        if (v == null) throw BizException.notFound("RESOURCE_NOT_FOUND", "场地不存在");
+        return v;
     }
 
     public Venue mustVenue(long id) {
@@ -217,4 +276,3 @@ public class VenueService implements VenueAccessFacade {
                 r, v.getDescription(), parseImages(v.getImageUrls()), TimeUtil.time(v.getOpenTime()), TimeUtil.time(v.getCloseTime()), v.getVersion(), rules(v), mids);
     }
 }
-

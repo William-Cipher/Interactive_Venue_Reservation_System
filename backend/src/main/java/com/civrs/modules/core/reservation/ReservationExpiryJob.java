@@ -16,6 +16,8 @@ public class ReservationExpiryJob {
     private static final Logger log = LoggerFactory.getLogger(ReservationExpiryJob.class);
     private final ReservationService service;
     private final StringRedisTemplate redis;
+    @org.springframework.beans.factory.annotation.Value("${app.redis-enabled}")
+    private boolean redisEnabled;
 
     public ReservationExpiryJob(ReservationService service, StringRedisTemplate redis) { this.service = service; this.redis = redis; }
 
@@ -25,9 +27,10 @@ public class ReservationExpiryJob {
         String token = UUID.randomUUID().toString();
         boolean locked = false;
         try {
-            Boolean ok = redis.opsForValue().setIfAbsent(key, token, Duration.ofSeconds(55));
-            locked = Boolean.TRUE.equals(ok);
-            if (!locked) return;
+            if (redisEnabled) {
+                locked = Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(key, token, Duration.ofSeconds(55)));
+                if (!locked) return;
+            }
         } catch (Exception e) {
             log.debug("Redis unavailable for expiry job lock; running single-instance tick");
         }
@@ -45,4 +48,3 @@ public class ReservationExpiryJob {
         }
     }
 }
-

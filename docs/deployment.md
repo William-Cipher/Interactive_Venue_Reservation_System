@@ -29,7 +29,7 @@ docker compose ps
 curl -fsS http://localhost/api/v1/health
 ```
 
-首次启动顺序由 Compose 健康检查保证：`mysql` 健康检查通过后 `backend` 才启动 → Flyway 执行 `V1`~`V3` 建表与视图 → `DataSeeder`/`ExtDataSeeder` 写入演示账号、场地、未来 7 天时段和公告（仅当用户表为空时执行） → `backend` 健康检查通过后 `nginx` 启动。
+首次启动顺序由 Compose 健康检查保证：`mysql` 健康检查通过后 `backend` 才启动 → Flyway 执行 `V1`~`V4` 建表与视图 → `DataSeeder`/`ExtDataSeeder` 写入演示账号、场地、未来 7 天时段和公告（仅当用户表为空时执行） → `backend` 健康检查通过后 `nginx` 启动。
 
 ### 2.2 关闭演示种子数据或全新环境重建
 
@@ -37,7 +37,7 @@ curl -fsS http://localhost/api/v1/health
 - 生产环境用覆盖文件：
 
   ```bash
-  # 先在 .env 中设置强密码与随机 JWT_SECRET（至少 32 字节）
+  # 首次空库需配置 ADMIN_PASSWORD，同时设置数据库密码与随机 JWT_SECRET（至少 32 字节）
   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
   ```
 
@@ -60,7 +60,8 @@ docker compose up -d --build
 | `DB_PASSWORD` | `.env` 提供 | 应用账号 `civrs` 的数据库密码；生产必须修改 |
 | `MYSQL_ROOT_PASSWORD` | `.env` 提供 | MySQL root 密码（仅容器内部和 Compose 健康检查使用） |
 | `JWT_SECRET` | 环境变量 | HMAC 签名密钥，UTF-8 编码后**至少 32 字节**（不足启动直接失败）；生产用 `openssl rand -hex 32` 生成 |
-| `JWT_EXPIRE_SECONDS` | `7200` | JWT 有效期秒数（MVP 默认 2 小时） |
+| `JWT_EXPIRE_SECONDS` | `86400` | JWT 默认有效期 24 小时 |
+| `ADMIN_ACCOUNT` / `ADMIN_PASSWORD` | `admin` / 无 | 关闭演示数据且首次初始化空库时必须提供 12 至 64 位管理员密码 |
 | `APP_SEED_ENABLED` | `true`（开发 Compose） | 是否允许空库写入演示数据；生产覆盖文件强制 `false` |
 | `APP_TIMEZONE` / JVM TZ | `Asia/Shanghai` | Java、MySQL 容器时区，日期和取消/签到窗口都按此时区计算 |
 | `FILE_STORAGE_DIR` | 容器 `/data/uploads` | 图片存储目录，挂在 `uploads_data` 命名卷上 |
@@ -110,7 +111,7 @@ docker compose logs --no-color backend | grep "<traceId>"
 常见启动失败原因：
 
 1. **`JWT_SECRET` 长度不足 32 字节**：`JwtService` 构造时抛错启动失败，加长密钥。
-2. **Flyway checksum mismatch（`Migration checksum mismatch`）**：有人修改了已执行的旧迁移文件。严禁改旧文件，只能新增 V4/V5 迁移；开发临时库可 `down -v` 重建，正式库不可直接清卷。
+2. **Flyway checksum mismatch（`Migration checksum mismatch`）**：有人修改了已执行的旧迁移文件。严禁改旧文件，只能新增更高版本的迁移；开发临时库可 `down -v` 重建，正式库不可直接清卷。
 3. **健康检查一直 starting**：检查 `docker compose logs mysql`（root 密码与数据卷旧密码不一致时常见；旧数据卷仍用第一次初始化密码）和 `docker compose logs backend`（`DB_URL`/账号密码/网络连接）。
 4. **页面刷新 404 或接口返回 HTML**：检查是否改动了 Nginx `try_files` 或 `proxy_pass`。`location /api/` 下的 `proxy_pass http://backend:8080;` **末尾绝对不能加 `/`**。
 5. **本地 Vite 开发登录返回 403**：确认使用仓库提供的 `web/vite.config.ts`（其中 `proxyReq` 已将 Origin 改为后端地址）。不要用自定义跨域直连绕过 Vite 代理。

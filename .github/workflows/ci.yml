@@ -17,6 +17,17 @@ jobs:
   contract-and-unit:
     name: Contracts, Backend Unit Tests & Frontend Build
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+          MYSQL_DATABASE: civrs_no_demo
+          MYSQL_USER: civrs
+          MYSQL_PASSWORD: local_ci_only
+        ports:
+          - 3306/tcp
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
 
@@ -46,8 +57,12 @@ jobs:
         working-directory: web
         run: npx redocly lint ../contracts/openapi/openapi.yaml --config ../redocly.yaml
 
-      - name: Backend unit + OpenAPI coverage tests
+      - name: Backend, MySQL integrity and OpenAPI coverage tests
         working-directory: backend
+        env:
+          CIVRS_IT_DB_URL: jdbc:mysql://127.0.0.1:${{ job.services.mysql.ports[3306] }}/civrs_no_demo?serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+          DB_USERNAME: civrs
+          DB_PASSWORD: local_ci_only
         run: bash ./mvnw -B test
 
       - name: Frontend typecheck, unit tests and build
@@ -102,11 +117,8 @@ jobs:
       - name: Run HTTP business smoke test (concurrency, RBAC, idempotency, checkin)
         run: node scripts/smoke-test.mjs
 
-      - name: Complete checked-in reservation and run review loop smoke test
-        run: |
-          RID=$(node -p 'JSON.parse(require("fs").readFileSync(process.env.SMOKE_STATE_FILE,"utf8")).reservationId')
-          docker compose exec -T mysql mysql -ucivrs -pcivrs_dev_password civrs -e "UPDATE reservation SET status='COMPLETED', version=version+1 WHERE id=$RID;"
-          node scripts/smoke-review.mjs
+      - name: Verify scheduled completion, completion rate and review
+        run: node scripts/smoke-review.mjs
 
       - name: Install Chromium for Playwright
         working-directory: web

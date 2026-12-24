@@ -35,14 +35,35 @@ class BookingRulesTest {
     }
 
     @Test
-    void cancelCutoffAndCheckinWindowIncludeExactBoundaries() {
-        // 14:00 开始，提前 60 分钟取消，即 13:00:00 仍可取消
-        assertDoesNotThrow(() -> BookingRules.assertUserCancellable("PENDING", DATE, LocalTime.of(14, 0), 60, DATE.atTime(13, 0)));
-        assertThrows(BizException.class, () -> BookingRules.assertUserCancellable("APPROVED", DATE, LocalTime.of(14, 0), 60, DATE.atTime(13, 0, 1)));
+    void pendingCanAlwaysCancelAndApprovedHonorsVenueCutoff() {
+        LocalTime start = LocalTime.of(14, 0);
+        assertDoesNotThrow(() -> BookingRules.assertUserCancellable("PENDING", DATE, start, 120, DATE.atTime(13, 59)));
+        assertDoesNotThrow(() -> BookingRules.assertUserCancellable("APPROVED", DATE, start, 120, DATE.atTime(12, 0)));
+        assertThrows(BizException.class, () -> BookingRules.assertUserCancellable("APPROVED", DATE, start, 120, DATE.atTime(12, 0, 1)));
+        assertThrows(BizException.class, () -> BookingRules.assertUserCancellable("COMPLETED", DATE, start, 0, NOW));
+    }
 
-        LocalDateTime openAt = DATE.atTime(13, 30);
-        assertTrue(BookingRules.inCheckinWindow("APPROVED", DATE, LocalTime.of(14, 0), LocalTime.of(16, 0), openAt));
-        assertTrue(BookingRules.inCheckinWindow("APPROVED", DATE, LocalTime.of(14, 0), LocalTime.of(16, 0), DATE.atTime(16, 0)));
-        assertFalse(BookingRules.inCheckinWindow("PENDING", DATE, LocalTime.of(14, 0), LocalTime.of(16, 0), DATE.atTime(14, 0)));
+    @Test
+    void checkinHasInclusiveBoundsAndCannotOutlastTheSlot() {
+        LocalTime start = LocalTime.of(14, 0), end = LocalTime.of(16, 0);
+        assertFalse(BookingRules.inCheckinWindow("APPROVED", DATE, start, end, DATE.atTime(13, 44, 59)));
+        assertTrue(BookingRules.inCheckinWindow("APPROVED", DATE, start, end, DATE.atTime(13, 45)));
+        assertTrue(BookingRules.inCheckinWindow("APPROVED", DATE, start, end, DATE.atTime(14, 30)));
+        assertFalse(BookingRules.inCheckinWindow("APPROVED", DATE, start, end, DATE.atTime(14, 30, 1)));
+        assertFalse(BookingRules.inCheckinWindow("APPROVED", DATE, start, LocalTime.of(14, 5), DATE.atTime(14, 6)));
+        assertFalse(BookingRules.inCheckinWindow("PENDING", DATE, start, end, DATE.atTime(14, 0)));
+    }
+
+    @Test
+    void exclusiveSlotOccupiesTheWholeWindowEvenForSmallGroups() {
+        TimeSlot slot = new TimeSlot();
+        slot.setCapacity(12);
+        slot.setReservedCount(3);
+        slot.setExclusiveBooking(true);
+        assertEquals(0, slot.remaining());
+        slot.setExclusiveBooking(false);
+        assertEquals(9, slot.remaining());
+        slot.setReservedCount(0);
+        assertEquals(12, slot.remaining());
     }
 }

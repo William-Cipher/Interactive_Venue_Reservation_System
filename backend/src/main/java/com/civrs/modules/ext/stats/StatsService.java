@@ -1,96 +1,104 @@
 package com.civrs.modules.ext.stats;
 
+import com.civrs.common.cache.ReadCache;
 import com.civrs.common.exception.BizException;
 import com.civrs.modules.core.api.VenueAccessFacade;
 import com.civrs.modules.core.api.VenueScope;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.function.Supplier;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.civrs.common.util.TimeUtil;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 
 @Service
 public class StatsService {
     private static final List<String> STATUSES = List.of("PENDING", "APPROVED", "REJECTED", "CANCELLED", "CHECKED_IN", "COMPLETED", "EXPIRED");
-    private final JdbcTemplate jdbc;
+    private final ReadCache cache;
+    private final NamedParameterJdbcTemplate jdbc;
     private final VenueAccessFacade venueAccess;
 
-    public StatsService(JdbcTemplate jdbc, VenueAccessFacade venueAccess) { this.jdbc = jdbc; this.venueAccess = venueAccess; }
+    public StatsService(ReadCache cache, NamedParameterJdbcTemplate jdbc, VenueAccessFacade venueAccess) {
+        this.cache = cache;
+        this.jdbc = jdbc;
+        this.venueAccess = venueAccess;
+    }
 
+    @Transactional(readOnly = true)
     public Map<String, Object> overview(long operatorId, LocalDate from, LocalDate to, Long venueId) {
         if (from == null || to == null || to.isBefore(from) || ChronoUnit.DAYS.between(from, to) + 1 > 92) {
             throw BizException.badRequest("VALIDATION_FAILED", "from/to 必填且跨度须在 1-92 天之间");
         }
         VenueScope scope = venueAccess.scopeOf(operatorId);
-        if (venueId != null) venueAccess.assertCanManage(operatorId, venueId);
-        if (!scope.all() && scope.venueIds().isEmpty()) return emptyResult(from, to);
-
-        List<Long> effectiveIds = null;
-        if (venueId != null) effectiveIds = List.of(venueId);
-        else if (!scope.all()) effectiveIds = new ArrayList<>(scope.venueIds());
-
-        List<Object> args = new ArrayList<>();
-        String where = buildWhere(from, to, effectiveIds, args);
-        Map<String, Long> statusCounts = new LinkedHashMap<>();
-        STATUSES.forEach(s -> statusCounts.put(s, 0L));
-        long total = 0;
-        for (Map<String, Object> row : jdbc.queryForList("SELECT status, COUNT(*) AS cnt FROM v_reservation_stats " + where + " GROUP BY status", args.toArray())) {
-            String st = String.valueOf(row.get("status"));
-            long cnt = num(row.get("cnt"));
-            statusCounts.put(st, cnt); total += cnt;
+        if (venueId != null && !scope.all() && !scope.venueIds().contains(venueId)) {
+            throw BizException.forbidden("VENUE_SCOPE_FORBIDDEN", "无权查看该场地统计");
+        }
+        var params = new MapSqlParameterSource("from", from).addValue("to", to).addValue("now", TimeUtil.now());
+        String filter = " WHERE s.booking_date BETWEEN :from AND :to ";
+        if (venueId != null) {
+            filter += " AND s.venue_id = :venue ";
+            params.addValue("venue", venueId);
+        } else if (!scope.all()) {
+            filter += scope.venueIds().isEmpty() ? " AND 1 = 0 " : " AND s.venue_id IN (:venues) ";
+            params.addValue("venues", scope.venueIds());
         }
 
-        Map<String, long[]> daily = new HashMap<>();
-        List<Object> dailyArgs = new ArrayList<>();
-        String dailyWhere = buildWhere(from, to, effectiveIds, dailyArgs);
-        for (Map<String, Object> row : jdbc.queryForList("SELECT booking_date AS d, COUNT(*) AS c, SUM(CASE WHEN status='COMPLETED' THEN 1 ELSE 0 END) AS cc FROM v_reservation_stats " + dailyWhere + " GROUP BY booking_date", dailyArgs.toArray())) {
-            String dateStr = String.valueOf(row.get("d"));
-            if (row.get("d") instanceof java.sql.Date dt) dateStr = dt.toLocalDate().toString();
-            daily.put(dateStr, new long[]{num(row.get("c")), num(row.get("cc"))});
-        }
+        String source = " FROM v_reservation_stats s " + filter;
+        Map<String, Long> counts = new LinkedHashMap<>();
+        STATUSES.forEach(status -> counts.put(status, 0L));
+        jdbc.query("SELECT s.status, COUNT(*) AS cnt" + source + "GROUP BY s.status", params,
+                rs -> { counts.put(rs.getString("status"), rs.getLong("cnt")); });
+
+        Map<LocalDate, long[]> daily = new HashMap<>();
+        jdbc.query("SELECT s.booking_date, COUNT(*), SUM(s.status = 'COMPLETED')" + source + "GROUP BY s.booking_date",
+                params, rs -> { daily.put(rs.getDate(1).toLocalDate(), new long[]{rs.getLong(2), rs.getLong(3)}); });
         List<Map<String, Object>> trend = new ArrayList<>();
-        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
-            long[] pair = daily.getOrDefault(d.toString(), new long[]{0, 0});
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("date", d.toString()); m.put("bookingCount", pair[0]); m.put("completedCount", pair[1]);
-            trend.add(m);
+        for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
+            long[] pair = daily.getOrDefault(day, new long[2]);
+            trend.add(Map.of("date", day.toString(), "bookingCount", pair[0], "completedCount", pair[1]));
         }
 
-        List<Object> rankArgs = new ArrayList<>();
-        String rankWhere = buildWhere(from, to, effectiveIds, rankArgs);
-        List<Map<String, Object>> ranking = new ArrayList<>();
-        String rankSql = "SELECT s.venue_id AS venueId, v.venue_name AS venueName, COUNT(*) AS bookingCount, SUM(CASE WHEN s.status='COMPLETED' THEN 1 ELSE 0 END) AS completedCount FROM v_reservation_stats s JOIN v_venue_stats v ON v.venue_id = s.venue_id "
-                + (effectiveIds != null ? "WHERE s.booking_date BETWEEN ? AND ? AND s.venue_id IN (" + placeholders(effectiveIds.size()) + ") " : "WHERE s.booking_date BETWEEN ? AND ? ")
-                + "GROUP BY s.venue_id, v.venue_name ORDER BY bookingCount DESC, s.venue_id ASC LIMIT 10";
-        for (Map<String, Object> row : jdbc.queryForList(rankSql, rankArgs.toArray())) {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("venueId", String.valueOf(num(row.get("venueId"))));
-            m.put("venueName", String.valueOf(row.get("venueName")));
-            m.put("bookingCount", num(row.get("bookingCount"))); m.put("completedCount", num(row.get("completedCount")));
-            ranking.add(m);
-        }
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("from", from.toString()); out.put("to", to.toString()); out.put("bookingTotal", total);
-        out.put("statusCounts", statusCounts); out.put("dailyTrend", trend); out.put("venueRanking", ranking);
-        return out;
-    }
+        List<Map<String, Object>> ranking = new ArrayList<>(), active = new ArrayList<>();
+        String venues = """
+                SELECT s.venue_id, v.venue_name, COUNT(*) AS total, SUM(s.status = 'COMPLETED') AS completed,
+                       SUM(s.status IN ('PENDING','APPROVED')) AS active
+                  FROM v_reservation_stats s JOIN v_venue_stats v ON v.venue_id = s.venue_id
+                """ + filter + "GROUP BY s.venue_id, v.venue_name ORDER BY total DESC, s.venue_id";
+        jdbc.query(venues, params, rs -> {
+            String id = rs.getString("venue_id"), name = rs.getString("venue_name");
+            active.add(Map.of("venueId", id, "venueName", name, "activeCount", rs.getLong("active")));
+            if (ranking.size() < 10) {
+                ranking.add(Map.of("venueId", id, "venueName", name,
+                        "bookingCount", rs.getLong("total"), "completedCount", rs.getLong("completed")));
+            }
+        });
 
-    private String buildWhere(LocalDate from, LocalDate to, List<Long> ids, List<Object> args) {
-        StringBuilder sb = new StringBuilder("WHERE booking_date BETWEEN ? AND ? ");
-        args.add(java.sql.Date.valueOf(from)); args.add(java.sql.Date.valueOf(to));
-        if (ids != null) { sb.append("AND venue_id IN (").append(placeholders(ids.size())).append(") "); args.addAll(ids); }
-        return sb.toString();
+        String popularSql = "SELECT s.booking_date, s.start_time, s.end_time, COUNT(*) AS cnt" + source + """
+                AND s.status IN ('PENDING','APPROVED','CHECKED_IN','COMPLETED')
+                GROUP BY s.booking_date, s.start_time, s.end_time
+                ORDER BY cnt DESC, s.booking_date, s.start_time, s.end_time LIMIT 10
+                """;
+        Supplier<List<Map<String, Object>>> loadPopular = () ->
+                jdbc.query(popularSql, params, (rs, i) -> Map.of("date", rs.getString(1),
+                        "startTime", rs.getString(2), "endTime", rs.getString(3), "bookingCount", rs.getLong(4)));
+        // Only full-campus aggregates can share a cache entry. Scoped queries always hit MySQL.
+        var popular = scope.all() && venueId == null
+                ? cache.get(ReadCache.Group.POPULAR, from + ":" + to,
+                        new TypeReference<>() {}, loadPopular)
+                : loadPopular.get();
+
+        Double rate = jdbc.queryForObject("SELECT COALESCE(AVG(s.status = 'COMPLETED'), 0)" + source + """
+                AND s.status IN ('COMPLETED','REJECTED','CANCELLED')
+                AND TIMESTAMP(s.booking_date, s.end_time) <= :now
+                """, params, Double.class);
+        return Map.of("from", from.toString(), "to", to.toString(),
+                "bookingTotal", counts.values().stream().mapToLong(Long::longValue).sum(),
+                "statusCounts", counts, "dailyTrend", trend, "venueRanking", ranking,
+                "activeByVenue", active, "popularSlots", popular, "completionRate", rate);
     }
-    private Map<String, Object> emptyResult(LocalDate from, LocalDate to) {
-        Map<String, Long> counts = new LinkedHashMap<>(); STATUSES.forEach(s -> counts.put(s, 0L));
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("from", from.toString()); out.put("to", to.toString()); out.put("bookingTotal", 0L); out.put("statusCounts", counts);
-        List<Map<String, Object>> trend = new ArrayList<>();
-        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) trend.add(new LinkedHashMap<>(Map.of("date", d.toString(), "bookingCount", 0L, "completedCount", 0L)));
-        out.put("dailyTrend", trend); out.put("venueRanking", List.of()); return out;
-    }
-    private String placeholders(int n) { return String.join(",", Collections.nCopies(n, "?")); }
-    private long num(Object o) { return o == null ? 0L : ((Number) o).longValue(); }
 }
-

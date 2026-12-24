@@ -41,12 +41,12 @@ public class CheckinService {
         ReservationSnapshot s = reservationQuery.findSnapshot(reservationId).orElseThrow(() -> BizException.notFound("RESOURCE_NOT_FOUND", "预约不存在"));
         if (!s.userId().equals(userId)) throw BizException.notFound("RESOURCE_NOT_FOUND", "预约不存在");
         LocalDateTime now = TimeUtil.now();
-        LocalDateTime from = LocalDateTime.of(s.bookingDate(), s.startTime()).minusMinutes(30);
-        LocalDateTime to = LocalDateTime.of(s.bookingDate(), s.endTime());
+        LocalDateTime from = BookingRules.checkinOpens(s.bookingDate(), s.startTime());
+        LocalDateTime to = BookingRules.checkinCloses(s.bookingDate(), s.startTime(), s.endTime());
         String qr = null, state, reason = null;
         if ("CHECKED_IN".equals(s.status()) || "COMPLETED".equals(s.status())) { state = "CHECKED_IN"; }
         else if (BookingRules.inCheckinWindow(s.status(), s.bookingDate(), s.startTime(), s.endTime(), now)) { state = "READY"; qr = qrJson(s.id()); }
-        else if ("APPROVED".equals(s.status()) && now.isBefore(from)) { state = "NOT_OPEN"; reason = "签到将于开始前 30 分钟开放"; }
+        else if ("APPROVED".equals(s.status()) && now.isBefore(from)) { state = "NOT_OPEN"; reason = "签到将于开始前 15 分钟开放"; }
         else { state = "UNAVAILABLE"; reason = "APPROVED".equals(s.status()) ? "已超过该预约的签到时间" : "当前预约状态不可签到"; }
         return new CheckinDtos.CheckinTicketVO(String.valueOf(s.id()), qr, TimeUtil.iso(from), TimeUtil.iso(to), state, reason, TimeUtil.nowIso());
     }
@@ -55,8 +55,8 @@ public class CheckinService {
         ReservationSnapshot s = reservationQuery.findSnapshot(reservationId).orElseThrow(() -> BizException.notFound("RESOURCE_NOT_FOUND", "预约不存在"));
         venueAccess.assertCanManage(operatorId, s.venueId());
         LocalDateTime now = TimeUtil.now();
-        LocalDateTime from = LocalDateTime.of(s.bookingDate(), s.startTime()).minusMinutes(30);
-        LocalDateTime to = LocalDateTime.of(s.bookingDate(), s.endTime());
+        LocalDateTime from = BookingRules.checkinOpens(s.bookingDate(), s.startTime());
+        LocalDateTime to = BookingRules.checkinCloses(s.bookingDate(), s.startTime(), s.endTime());
         boolean ok = BookingRules.inCheckinWindow(s.status(), s.bookingDate(), s.startTime(), s.endTime(), now);
         String reason = ok ? null : ("APPROVED".equals(s.status()) ? "不在签到时间窗内" : "预约状态不是已通过（当前：" + s.status() + "）");
         long checkedCount = checkinMapper.selectCount(new LambdaQueryWrapper<CheckinRecord>().eq(CheckinRecord::getReservationId, s.id()));
@@ -66,13 +66,27 @@ public class CheckinService {
     }
 
     public CheckinDtos.CheckinResult confirm(long operatorId, CheckinDtos.CheckinConfirmRequest req) {
-        long rid = Ids.parse(req.reservationId(), "reservationId");
+        return record(operatorId, Ids.parse(req.reservationId(), "reservationId"), req.version(), false);
+    }
+
+    public CheckinDtos.CheckinResult selfCheckin(long userId, long reservationId, int version) {
+        return record(userId, reservationId, version, true);
+    }
+
+    private CheckinDtos.CheckinResult record(long operatorId, long rid, int version, boolean self) {
         try {
             return txTemplate.execute(st -> {
                 ReservationSnapshot s = reservationQuery.findSnapshot(rid).orElseThrow(() -> BizException.notFound("RESOURCE_NOT_FOUND", "预约不存在"));
-                venueAccess.assertCanManage(operatorId, s.venueId());
-                ReservationSnapshot updated = reservationCommand.markCheckedIn(rid, operatorId, req.version());
-                LocalDateTime now = TimeUtil.now();
+                if (self) {
+                    if (s.userId() != operatorId) throw BizException.notFound("RESOURCE_NOT_FOUND", "预约不存在");
+                } else {
+                    venueAccess.assertCanManage(operatorId, s.venueId());
+                }
+                if ("CHECKED_IN".equals(s.status()) || "COMPLETED".equals(s.status())) {
+                    throw BizException.conflict("CHECKIN_DUPLICATE", "该预约已完成签到");
+                }
+                ReservationSnapshot updated = reservationCommand.markCheckedIn(rid, operatorId, version);
+                LocalDateTime now = updated.checkedInAt();
                 CheckinRecord rec = new CheckinRecord();
                 rec.setReservationId(rid); rec.setOperatorId(operatorId); rec.setCheckedInAt(now); rec.setCreatedAt(now);
                 checkinMapper.insert(rec);
@@ -89,4 +103,3 @@ public class CheckinService {
         catch (Exception e) { throw new IllegalStateException(e); }
     }
 }
-

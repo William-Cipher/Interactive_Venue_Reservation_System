@@ -12,10 +12,10 @@ public final class IamDtos {
         @NotBlank @Size(max = 32) String campusId,
         @NotBlank @Pattern(regexp = "STUDENT|TEACHER") String campusIdentity
     ) {}
-    public record LoginRequest(@NotBlank String account, @NotBlank String password) {}
+    public record LoginRequest(@NotBlank @Size(max = 32) String account, @NotBlank @Size(max = 64) String password) {}
     public record CurrentUser(String id, String account, String name, String campusId, String campusIdentity, List<String> roles, String status) {}
     public record AuthToken(String accessToken, String tokenType, long expiresIn, CurrentUser user) {}
     public record UserAdminVO(String id, String account, String name, String campusId, String campusIdentity, List<String> roles, String status, Integer version, String createdAt) {}
     public record StatusPatch(@NotBlank @Pattern(regexp = "ACTIVE|DISABLED") String status, @NotNull Integer version) {}
-    public record RolesPut(@NotEmpty List<@Pattern(regexp = "USER|VENUE_ADMIN|SYSTEM_ADMIN") String> roles, @NotNull Integer version) {}
+    public record RolesPut(@NotEmpty List<@NotNull @Pattern(regexp = "USER|VENUE_ADMIN|SYSTEM_ADMIN") String> roles, @NotNull Integer version) {}
 }

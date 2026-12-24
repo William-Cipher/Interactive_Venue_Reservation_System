@@ -10,6 +10,11 @@ public class Announcement {
     @TableId(type = IdType.AUTO)
     private Long id;
 
+    private Long publisherId;
+
+    public Long getPublisherId() { return publisherId; }
+    public void setPublisherId(Long publisherId) { this.publisherId = publisherId; }
+
     private String title;
 
     private String content;

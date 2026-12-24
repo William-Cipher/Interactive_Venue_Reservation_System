@@ -57,7 +57,10 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/health", "/api/v1/api-docs/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/files/*/content").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/files/*/content", "/api/v1/announcements",
+                        "/api/v1/venues", "/api/v1/venues/*", "/api/v1/venues/*/slots").permitAll()
+                .requestMatchers("/api/v1/reservations", "/api/v1/reservations/**", "/api/v1/reviews", "/api/v1/reviews/my").hasRole("USER")
+                .requestMatchers("/api/v1/admin/**").hasAnyRole("VENUE_ADMIN", "SYSTEM_ADMIN")
                 .anyRequest().authenticated())
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
@@ -69,4 +72,3 @@ public class SecurityConfig {
         objectMapper.writeValue(res.getOutputStream(), ApiResponse.error(code, msg, null));
     }
 }
-

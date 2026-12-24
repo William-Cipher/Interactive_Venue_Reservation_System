@@ -369,6 +369,11 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       parameters:
+        - name: userId
+          in: query
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
         - name: status
           in: query
           required: false
@@ -792,6 +797,41 @@ paths:
             schema:
               $ref: '#/components/schemas/SlotBatchRequest'
   /admin/slots/{id}:
+    delete:
+      summary: 删除无预约历史的时段
+      operationId: adminDeleteSlot
+      tags:
+        - admin-slot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
     put:
       summary: 修改单个时段窗口与容量
       operationId: adminUpdateSlot
@@ -1277,6 +1317,41 @@ paths:
             schema:
               $ref: '#/components/schemas/VenueUpsert'
   /admin/venues/{id}:
+    delete:
+      summary: 删除无预约历史的场地
+      operationId: adminDeleteVenue
+      tags:
+        - admin-venue
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
     get:
       summary: 管理端场地详情
       operationId: adminGetVenue
@@ -1531,6 +1606,7 @@ paths:
               $ref: '#/components/schemas/StatusVenuePatch'
   /announcements:
     get:
+      security: []
       summary: 当前有效公共公告列表
       operationId: listPublicAnnouncements
       tags:
@@ -2261,6 +2337,62 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CancelRequest'
+  /reservations/{id}/checkin:
+    post:
+      summary: 本人在签到窗口内自助签到
+      operationId: selfCheckin
+      tags:
+        - checkin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - version
+              properties:
+                version:
+                  type: integer
+                  format: int32
+      responses:
+        '200':
+          description: 签到成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/CheckinResult'
+                  traceId:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /reservations/{id}/checkin-ticket:
     get:
       summary: 获取我的预约签到二维码卡
@@ -2426,6 +2558,7 @@ paths:
             default: 10
   /venues:
     get:
+      security: []
       summary: 用户端场地列表
       operationId: listVenues
       tags:
@@ -2483,6 +2616,14 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       parameters:
+        - name: name
+          in: query
+          schema:
+            type: string
+        - name: location
+          in: query
+          schema:
+            type: string
         - name: keyword
           in: query
           required: false
@@ -2512,6 +2653,7 @@ paths:
             default: 10
   /venues/{id}:
     get:
+      security: []
       summary: 场地详情
       operationId: getVenue
       tags:
@@ -2636,6 +2778,7 @@ paths:
             default: 10
   /venues/{id}/slots:
     get:
+      security: []
       summary: 按日期查询可预约时段
       operationId: listVenueSlots
       tags:
@@ -3272,6 +3415,9 @@ components:
         - endTime
         - capacity
       properties:
+        exclusive:
+          type: boolean
+          description: 新建时段默认独占，传 false 可按人数共享
         startTime:
           type: string
           pattern: ^\d{2}:\d{2}:\d{2}$
@@ -3356,6 +3502,9 @@ components:
         - status
         - version
       properties:
+        exclusive:
+          type: boolean
+          description: 新建时段默认独占，传 false 可按人数共享
         id:
           type: string
           pattern: ^[1-9]\d*$
@@ -3385,6 +3534,22 @@ components:
         version:
           type: integer
           format: int32
+    DeleteResult:
+      type: object
+      required:
+        - code
+        - message
+        - data
+        - traceId
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          type: boolean
+        traceId:
+          type: string
     SlotStatusPatch:
       type: object
       required:
@@ -3454,6 +3619,24 @@ components:
         completedCount:
           type: integer
           format: int64
+    PopularSlot:
+      type: object
+      required:
+        - date
+        - startTime
+        - endTime
+        - bookingCount
+      properties:
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+        endTime:
+          type: string
+        bookingCount:
+          type: integer
+          format: int64
     VenueRank:
       type: object
       required:
@@ -3496,6 +3679,30 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DailyStat'
+        completionRate:
+          type: number
+          format: double
+          description: 已结束预约中，已完成数除以已完成、已拒绝和已取消之和。无样本时为 0
+        popularSlots:
+          type: array
+          items:
+            $ref: '#/components/schemas/PopularSlot'
+        activeByVenue:
+          type: array
+          items:
+            type: object
+            required:
+              - venueId
+              - venueName
+              - activeCount
+            properties:
+              venueId:
+                type: string
+              venueName:
+                type: string
+              activeCount:
+                type: integer
+                format: int64
         venueRanking:
           type: array
           items:
@@ -3602,7 +3809,7 @@ components:
           type: integer
           format: int32
           minimum: 0
-          default: 60
+          default: 120
         maxPeoplePerBooking:
           type: integer
           format: int32
@@ -3889,7 +4096,7 @@ components:
         expiresIn:
           type: integer
           format: int64
-          example: 7200
+          example: 86400
         user:
           $ref: '#/components/schemas/CurrentUser'
     RegisterRequest:
@@ -4203,6 +4410,9 @@ components:
         - maxBookablePeople
         - status
       properties:
+        exclusive:
+          type: boolean
+          description: 新建时段默认独占，传 false 可按人数共享
         slotId:
           type: string
           pattern: ^[1-9]\d*$
@@ -4272,14 +4482,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
-    TooManyRequests:
-      description: 登录失败次数过多
+    Conflict:
+      description: 状态、名额、版本或唯一性冲突
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
-    Conflict:
-      description: 状态、名额、版本或唯一性冲突
+    TooManyRequests:
+      description: 登录失败次数过多
       content:
         application/json:
           schema:

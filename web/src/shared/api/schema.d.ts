@@ -220,7 +220,8 @@ export interface paths {
         /** 修改单个时段窗口与容量 */
         put: operations["adminUpdateSlot"];
         post?: never;
-        delete?: never;
+        /** 删除无预约历史的时段 */
+        delete: operations["adminDeleteSlot"];
         options?: never;
         head?: never;
         patch?: never;
@@ -341,7 +342,8 @@ export interface paths {
         /** 修改场地基础信息与规则 */
         put: operations["adminUpdateVenue"];
         post?: never;
-        delete?: never;
+        /** 删除无预约历史的场地 */
+        delete: operations["adminDeleteVenue"];
         options?: never;
         head?: never;
         patch?: never;
@@ -647,6 +649,23 @@ export interface paths {
         put?: never;
         /** 用户取消本人预约 */
         post: operations["cancelReservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservations/{id}/checkin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 本人在签到窗口内自助签到 */
+        post: operations["selfCheckin"];
         delete?: never;
         options?: never;
         head?: never;
@@ -967,6 +986,8 @@ export interface components {
             reason?: string;
         };
         WindowItem: {
+            /** @description 新建时段默认独占，传 false 可按人数共享 */
+            exclusive?: boolean;
             startTime: string;
             endTime: string;
             /** Format: int32 */
@@ -996,6 +1017,8 @@ export interface components {
             version: number;
         };
         SlotAdminVO: {
+            /** @description 新建时段默认独占，传 false 可按人数共享 */
+            exclusive?: boolean;
             id: string;
             venueId: string;
             bookingDate: string;
@@ -1011,6 +1034,12 @@ export interface components {
             status: "OPEN" | "CLOSED";
             /** Format: int32 */
             version: number;
+        };
+        DeleteResult: {
+            code: string;
+            message: string;
+            data: boolean;
+            traceId: string;
         };
         SlotStatusPatch: {
             /** @enum {string} */
@@ -1042,6 +1071,14 @@ export interface components {
             /** Format: int64 */
             completedCount: number;
         };
+        PopularSlot: {
+            /** Format: date */
+            date: string;
+            startTime: string;
+            endTime: string;
+            /** Format: int64 */
+            bookingCount: number;
+        };
         VenueRank: {
             venueId: string;
             venueName: string;
@@ -1057,6 +1094,18 @@ export interface components {
             bookingTotal: number;
             statusCounts: components["schemas"]["StatsStatusCounts"];
             dailyTrend: components["schemas"]["DailyStat"][];
+            /**
+             * Format: double
+             * @description 已结束预约中，已完成数除以已完成、已拒绝和已取消之和。无样本时为 0
+             */
+            completionRate?: number;
+            popularSlots?: components["schemas"]["PopularSlot"][];
+            activeByVenue?: {
+                venueId: string;
+                venueName: string;
+                /** Format: int64 */
+                activeCount: number;
+            }[];
             venueRanking: components["schemas"]["VenueRank"][];
         };
         UserAdminVO: {
@@ -1100,7 +1149,7 @@ export interface components {
             maxAdvanceDays: number;
             /**
              * Format: int32
-             * @default 60
+             * @default 120
              */
             cancelBeforeMinutes: number;
             /** Format: int32 */
@@ -1204,7 +1253,7 @@ export interface components {
             tokenType: string;
             /**
              * Format: int64
-             * @example 7200
+             * @example 86400
              */
             expiresIn: number;
             user: components["schemas"]["CurrentUser"];
@@ -1317,6 +1366,8 @@ export interface components {
             createdAt: string;
         };
         SlotAvailability: {
+            /** @description 新建时段默认独占，传 false 可按人数共享 */
+            exclusive?: boolean;
             slotId: string;
             startTime: string;
             endTime: string;
@@ -1381,8 +1432,8 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description 登录失败次数过多 */
-        TooManyRequests: {
+        /** @description 状态、名额、版本或唯一性冲突 */
+        Conflict: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1390,8 +1441,8 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description 状态、名额、版本或唯一性冲突 */
-        Conflict: {
+        /** @description 登录失败次数过多 */
+        TooManyRequests: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1603,6 +1654,7 @@ export interface operations {
     adminListReservations: {
         parameters: {
             query?: {
+                userId?: string;
                 status?: string;
                 venueId?: string;
                 bookingDate?: string;
@@ -1950,6 +2002,35 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    adminDeleteSlot: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 删除成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     adminChangeSlotStatus: {
         parameters: {
             query?: never;
@@ -2289,6 +2370,35 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    adminDeleteVenue: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 删除成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     adminSetVenueManagers: {
@@ -2919,6 +3029,45 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    selfCheckin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: int32 */
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description 签到成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        data: components["schemas"]["CheckinResult"];
+                        traceId: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     getCheckinTicket: {
         parameters: {
             query?: never;
@@ -3033,6 +3182,8 @@ export interface operations {
     listVenues: {
         parameters: {
             query?: {
+                name?: string;
+                location?: string;
                 keyword?: string;
                 type?: string;
                 page?: number;

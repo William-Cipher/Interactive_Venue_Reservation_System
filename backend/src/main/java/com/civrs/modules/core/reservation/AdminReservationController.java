@@ -21,11 +21,12 @@ public class AdminReservationController {
     public ApiResponse<PageResult<ReservationDtos.ReservationAdminSummary>> list(
         @RequestParam(required = false) String status,
         @RequestParam(required = false) Long venueId,
+        @RequestParam(required = false) Long userId,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bookingDate,
         @RequestParam(required = false) String keyword,
         @RequestParam(defaultValue = "1") long page,
         @RequestParam(defaultValue = "10") long pageSize) {
-        return ApiResponse.ok(service.adminList(SecurityUtils.userId(), status, venueId, bookingDate, keyword, page, pageSize));
+        return ApiResponse.ok(service.adminList(SecurityUtils.userId(), status, venueId, userId, bookingDate, keyword, page, pageSize));
     }
     @GetMapping("/{id}")
     public ApiResponse<ReservationDtos.ReservationAdminDetail> detail(@PathVariable long id) { return ApiResponse.ok(service.adminDetail(SecurityUtils.userId(), id)); }
@@ -36,4 +37,3 @@ public class AdminReservationController {
     @PostMapping("/{id}/cancel")
     public ApiResponse<ReservationDtos.ReservationAdminDetail> cancel(@PathVariable long id, @Valid @RequestBody ReservationDtos.CancelReasonRequest req) { return ApiResponse.ok(service.forceCancel(SecurityUtils.userId(), id, req)); }
 }
-

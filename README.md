@@ -3,6 +3,8 @@
 > **Campus Interactive Venue Reservation System (CIVRS)**
 > 面向 4 人小组分工设计的校园场地预约 MVP：前后端分离、OpenAPI 契约先行、RBAC + 场地负责人数据范围、数据库原子占座、审核通知、二维码签到、评价与统计。
 
+**后端联调从 [启动、数据库和接口说明](docs/backend-mysql.md) 开始。** Windows 可在项目根目录用 `.\scripts\local.ps1 Start` 启动独立 MySQL 和后端。当前接口以 OpenAPI 为准，原始蓝图保留作设计参考。
+
 ![总体规划蓝图](docs/diagrams/00-master-blueprint.svg)
 
 ## 1. 技术栈与当前状态
@@ -10,19 +12,12 @@
 | 层 | 技术栈 |
 |---|---|
 | 后端 | Spring Boot **3.5.16**、Java **17（编译 target）**、MyBatis-Plus 3.5.19、Spring Security + JWT（JJWT 0.12）、Bean Validation、Springdoc OpenAPI、Flyway（含 `flyway-mysql`） |
-| 数据与缓存 | MySQL 8.0（事务与唯一索引为正确性权威）、Redis 7（登录失败限流、定时任务互斥锁） |
+| 数据与缓存 | MySQL 8.0（事务与唯一索引为正确性权威）、Redis 7（场地首页与热门时段缓存、登录失败限流、定时任务互斥锁） |
 | 前端 | Vue 3.5 + TypeScript + Vite 8、Element Plus、Pinia、Vue Router、Axios（fetch 适配器）、ECharts 5、`qrcode` |
 | 测试与契约 | JUnit 5、Mockito/Spring Test 依赖、Vitest + MSW、Playwright、OpenAPI 3.0.3 + Redocly + `openapi-typescript` |
 | 部署 | Docker Compose（`mysql`、`redis`、`backend`、`nginx` 四服务）、Nginx 同源反向代理与 SPA 回退、GitHub Actions 双层 CI |
 
-本仓库已完成的**本机实测**：
-
-- 后端 `./mvnw clean package` 通过（9 个测试通过，包含全部 17 个 Controller 与 OpenAPI **48 个端点**严格一致测试）。
-- 前端 `npm run typecheck`、`npm run test:unit`（6 个测试通过）和 `npm run build` 全部通过。
-- 使用本机 MySQL 8.0.46 的独立临时实例（3307 端口、独立数据目录）跑过：Flyway V1~V3 迁移、种子数据、**完整 HTTP 业务冒烟**（并发 6 抢 3 精确 3 成功 3 `SLOT_FULL`、幂等重放、取消重约、审核通知落库、签到流转、防越权、统计一致性）、完成态后的**评价→均分回填→防重复评价**闭环、**图片上传 + 公开读取 + SVG 拒绝**。
-- 使用 Chrome + Vite 代理对接真实后端跑通 UI 端到端：学生登录/选时段/提交预约 → 管理员在审核台点击通过 → 统计看板 ECharts 渲染 → 学生刷新看到“已通过”并收到通知（0 页面运行时错误）。
-
-> 说明：当前生成仓库的本机没有 Docker 命令，因此 Docker Compose 与浏览器 E2E 的容器联调已通过静态配置审查，并内置在 `.github/workflows/ci.yml` 的 `docker-e2e` 任务中，推送到 GitHub 后会在托管 Docker 环境自动实跑。仓库不提交任何构建产物、`node_modules`、`target` 或真实 `.env`。
+本地验证包括 11 个单元与契约测试、3 个 MySQL 集成测试、51 个接口的运行期路径比对，以及真实 HTTP 预约、审批、取消、签到和评价。独立 MySQL 8.0.46 测试中，50 人并发抢一个独占时段只有一单成功，抢三个共享名额恰好三单成功。Compose 配置可用 `docker compose config --quiet` 检查。
 
 ## 2. 四人分工与代码边界
 
@@ -55,8 +50,8 @@ civrs/
 │   ├── pom.xml                  # Spring Boot 3.5.16 / Java 17 release
 │   └── src/
 │       ├── main/java/com/civrs/ # common / security / modules.core / modules.ext
-│       ├── main/resources/      # application.yml + db/migration/V1,V2,V3
-│       └── test/java/           # 规则、JWT、通用协议、48 端点契约覆盖测试
+│       ├── main/resources/      # application.yml + db/migration/V1,V2,V3,V4
+│       └── test/java/           # 规则、JWT、通用协议、51 端点契约覆盖测试
 ├── web/
 │   ├── Dockerfile               # Node22 构建 + Nginx1.27 运行镜像
 │   ├── nginx.conf               # SPA 回退与 /api/ 反向代理（proxy_pass 不带尾斜杠）
@@ -69,7 +64,7 @@ civrs/
 ├── scripts/
 │   ├── smoke-test.mjs           # 纯 HTTP 业务冒烟（并发/幂等/审核/通知/签到/RBAC/统计）
 │   ├── smoke-review.mjs         # 完成态后的评价闭环与防重冒烟
-│   └── check-runtime-openapi.mjs# 运行中的 Springdoc 与打包 OpenAPI 48 端点对比
+│   └── check-runtime-openapi.mjs# 运行中的 Springdoc 与打包 OpenAPI 51 端点对比
 ├── deploy/backup.sh             # MySQL 备份脚本（使用容器内环境变量，不在命令行暴露密码）
 ├── docs/
 │   ├── architecture.md / api-conventions.md / deployment.md
@@ -147,12 +142,12 @@ docker compose down -v       # 危险：同时删除数据库与上传文件卷�
 
 | 账号 | 密码 | 角色与说明 |
 |---|---|---|
-| `admin` | `Admin@123456` | `SYSTEM_ADMIN` + `USER`，可管理全部场地、用户、审核、公告、统计 |
-| `venueadmin` | `Admin@123456` | `VENUE_ADMIN` + `USER`，负责种子中的“图书馆研讨室 A201”和“风雨操场羽毛球场 1 号”，仅能看到/审核负责场地 |
+| `admin` | `Admin@123456` | `SYSTEM_ADMIN`，可管理全部场地、用户、审核、公告、统计 |
+| `venueadmin` | `Admin@123456` | `VENUE_ADMIN`，负责种子中的“图书馆研讨室 A201”和“风雨操场羽毛球场 1 号”，仅能看到/审核负责场地 |
 | `student01` | `User@123456` | `USER`，学生演示账号 |
 | `teacher01` | `User@123456` | `USER`（`campusIdentity=TEACHER`），教师演示账号 |
 
-> **安全提示**：以上密码只用于课程演示与本地测试。部署到公网或正式环境前，使用 `docker-compose.prod.yml`（默认关闭种子数据）并在 `.env` 中设置高强度 `JWT_SECRET`、数据库密码与 HTTPS。
+> **安全提示**：以上密码只用于课程演示与本地测试。部署到公网或正式环境前，使用 `docker-compose.prod.yml`（默认关闭种子数据）在 `.env` 中配置随机 `JWT_SECRET`、数据库密码和首次初始化的 `ADMIN_PASSWORD`，并启用 HTTPS。
 
 ## 5. 契约先行开发流程
 
@@ -160,8 +155,8 @@ docker compose down -v       # 危险：同时删除数据库与上传文件卷�
 
 - `shared.yaml`：公共 Schema、错误响应组件与 `bearerAuth` 安全方案（A 提案、四人评审）。
 - `core-user.yaml`：A→C 的 10 个用户核心接口。
-- `core-admin.yaml`：A→D 的 18 个管理核心接口。
-- `ext.yaml`：B 提供的 20 个扩展/管理/公共运维接口（合计 **48 个操作**）。
+- `core-admin.yaml`：A→D 的 20 个管理核心接口。
+- `ext.yaml`：B 提供的 21 个扩展/管理/公共运维接口（合计 **51 个操作**）。
 
 修改契约后执行：
 
@@ -171,7 +166,7 @@ npm ci
 npm run contract:generate   # 打包到 contracts/dist/openapi.yaml，并生成 web/src/shared/api/schema.d.ts
 npx redocly lint ../contracts/openapi/openapi.yaml
 cd ../backend
-./mvnw test                 # OpenApiCoverageTest 会检查 Controller 映射与 OpenAPI 48 个端点完全一致
+./mvnw test                 # OpenApiCoverageTest 会检查 Controller 映射与 OpenAPI 51 个端点完全一致
 ```
 
 生成的 `contracts/dist/openapi.yaml` 与 `schema.d.ts` **必须一起提交**。CI 会重新生成并检查 `git diff` 为空，防止改了 YAML 忘提交生成物。
@@ -191,9 +186,7 @@ cd ../web && npm run typecheck && npm run test:unit && npm run build
 # 1. 主 HTTP 冒烟（需 backend 已启动并写入种子账号 admin/student01）
 SMOKE_BASE_URL=http://localhost/api/v1 SMOKE_STATE_FILE=/tmp/civrs-smoke.json node scripts/smoke-test.mjs
 
-# 2. 用 SQL 将主冒烟刚完成签到的预约设为 COMPLETED（模拟时段结束），然后运行评价闭环
-#    RID 从 SMOKE_STATE_FILE 中读取 reservationId
-#    MySQL 执行: UPDATE reservation SET status='COMPLETED', version=version+1 WHERE id=<RID>;
+# 2. 等待系统自动完成签到预约，随后校验完成率、评分与重复评价拦截
 SMOKE_BASE_URL=http://localhost/api/v1 SMOKE_STATE_FILE=/tmp/civrs-smoke.json node scripts/smoke-review.mjs
 ```
 

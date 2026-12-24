@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compares the running Springdoc /api/v1/api-docs with the bundled OpenAPI paths (all 48 operations).
+// Compares the running Springdoc /api/v1/api-docs with the bundled OpenAPI paths (all 51 operations).
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
@@ -29,7 +29,7 @@ const actual = opSet(runtimeDoc, "/api/v1");
 
 const missing = [...expected].filter((x) => !actual.has(x));
 const extra = [...actual].filter((x) => !expected.has(x));
-if (missing.length || extra.length || expected.size !== 48) {
+if (missing.length || extra.length || expected.size !== 51) {
   console.error("OpenAPI mismatch", { missing, extra, expectedCount: expected.size, actualCount: actual.size });
   process.exit(1);
 }

@@ -29,16 +29,29 @@ public final class BookingRules {
     }
 
     public static void assertUserCancellable(String status, LocalDate bookingDate, LocalTime startTime, int cancelBeforeMinutes, LocalDateTime now) {
-        if (!"PENDING".equals(status) && !"APPROVED".equals(status)) throw BizException.conflict("RESERVATION_STATE_INVALID", "当前状态不可取消");
-        LocalDateTime deadline = LocalDateTime.of(bookingDate, startTime).minusMinutes(cancelBeforeMinutes);
-        if (now.isAfter(deadline)) throw BizException.conflict("RESERVATION_STATE_INVALID", "已超过允许取消的时间");
+        if (!canUserCancel(status, bookingDate, startTime, cancelBeforeMinutes, now)) {
+            throw BizException.conflict("RESERVATION_STATE_INVALID", "APPROVED".equals(status)
+                    ? "已超过允许取消的时间" : "当前状态不可取消");
+        }
     }
 
-    public static boolean inCheckinWindow(String status, LocalDate bookingDate, LocalTime startTime, LocalTime endTime, LocalDateTime now) {
-        if (!"APPROVED".equals(status)) return false;
-        LocalDateTime from = LocalDateTime.of(bookingDate, startTime).minusMinutes(30);
-        LocalDateTime to = LocalDateTime.of(bookingDate, endTime);
-        return !now.isBefore(from) && !now.isAfter(to);
+    public static boolean canUserCancel(String status, LocalDate date, LocalTime start, int cutoff, LocalDateTime now) {
+        return "PENDING".equals(status) ||
+                ("APPROVED".equals(status) && !now.isAfter(date.atTime(start).minusMinutes(cutoff)));
+    }
+
+    public static LocalDateTime checkinOpens(LocalDate date, LocalTime start) {
+        return date.atTime(start).minusMinutes(15);
+    }
+
+    public static LocalDateTime checkinCloses(LocalDate date, LocalTime start, LocalTime end) {
+        LocalDateTime cutoff = date.atTime(start).plusMinutes(30);
+        LocalDateTime endAt = date.atTime(end);
+        return cutoff.isAfter(endAt) ? endAt : cutoff;
+    }
+
+    public static boolean inCheckinWindow(String status, LocalDate date, LocalTime start, LocalTime end, LocalDateTime now) {
+        return "APPROVED".equals(status) && !now.isBefore(checkinOpens(date, start))
+                && !now.isAfter(checkinCloses(date, start, end));
     }
 }
-

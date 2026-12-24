@@ -207,6 +207,56 @@ paths:
           minimum: 1
           maximum: 100
           default: 10
+  /reservations/{id}/checkin:
+    post:
+      summary: 本人在签到窗口内自助签到
+      operationId: selfCheckin
+      tags: [checkin]
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version]
+              properties:
+                version:
+                  type: integer
+                  format: int32
+      responses:
+        '200':
+          description: 签到成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message, data, traceId]
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/CheckinResult
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./shared.yaml#/components/responses/Conflict
   /reservations/{id}/checkin-ticket:
     get:
       summary: 获取我的预约签到二维码卡
@@ -445,6 +495,7 @@ paths:
           $ref: ./shared.yaml#/components/responses/InternalError
   /announcements:
     get:
+      security: []
       summary: 当前有效公共公告列表
       operationId: listPublicAnnouncements
       tags:

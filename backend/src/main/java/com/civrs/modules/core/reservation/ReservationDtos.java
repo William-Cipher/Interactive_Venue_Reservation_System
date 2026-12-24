@@ -44,7 +44,7 @@ public final class ReservationDtos {
             ReservationSummary s = new ReservationSummary();
             s.setId(String.valueOf(r.id())); s.setVenueId(String.valueOf(r.venueId())); s.setVenueName(r.venueName()); s.setVenueLocation(r.venueLocation());
             s.setSlotId(String.valueOf(r.slotId())); s.setBookingDate(TimeUtil.date(r.bookingDate())); s.setStartTime(TimeUtil.time(r.startTime()));
-            s.setEndTime(TimeUtil.time(r.endTime())); s.setPeopleCount(r.peopleCount()); s.setStatus(r.status()); s.setVersion(r.version()); s.setCreatedAt(null);
+            s.setEndTime(TimeUtil.time(r.endTime())); s.setPeopleCount(r.peopleCount()); s.setStatus(r.status()); s.setVersion(r.version()); s.setCreatedAt(TimeUtil.iso(r.createdAt()));
             return s;
         }
     }
@@ -71,6 +71,7 @@ public final class ReservationDtos {
             d.setId(String.valueOf(r.id())); d.setVenueId(String.valueOf(r.venueId())); d.setVenueName(r.venueName()); d.setVenueLocation(r.venueLocation());
             d.setSlotId(String.valueOf(r.slotId())); d.setBookingDate(TimeUtil.date(r.bookingDate())); d.setStartTime(TimeUtil.time(r.startTime()));
             d.setEndTime(TimeUtil.time(r.endTime())); d.setPeopleCount(r.peopleCount()); d.setStatus(r.status()); d.setVersion(r.version());
+            d.setCreatedAt(TimeUtil.iso(r.createdAt())); d.setReviewedAt(TimeUtil.iso(r.reviewedAt()));
             d.setPurpose(r.purpose()); d.setCheckedInAt(checkedInAt); d.setAllowedActions(actions); return d;
         }
     }

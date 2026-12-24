@@ -1,6 +1,9 @@
 # Production override: disables demo seeding and avoids publishing DB/Redis ports.
 # Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 services:
+  mysql:
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
   backend:
     environment:
       APP_SEED_ENABLED: "false"

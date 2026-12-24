@@ -136,6 +136,40 @@ paths:
             schema:
               $ref: ./shared.yaml#/components/schemas/VenueUpsert
   /admin/venues/{id}:
+    delete:
+      summary: 删除无预约历史的场地
+      operationId: adminDeleteVenue
+      tags: [admin-venue]
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      - name: version
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: ./shared.yaml#/components/schemas/DeleteResult
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./shared.yaml#/components/responses/Conflict
     get:
       summary: 管理端场地详情
       operationId: adminGetVenue
@@ -432,6 +466,40 @@ paths:
             schema:
               $ref: ./shared.yaml#/components/schemas/SlotBatchRequest
   /admin/slots/{id}:
+    delete:
+      summary: 删除无预约历史的时段
+      operationId: adminDeleteSlot
+      tags: [admin-slot]
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      - name: version
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                $ref: ./shared.yaml#/components/schemas/DeleteResult
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./shared.yaml#/components/responses/Conflict
     put:
       summary: 修改单个时段窗口与容量
       operationId: adminUpdateSlot
@@ -790,6 +858,11 @@ paths:
         '500':
           $ref: ./shared.yaml#/components/responses/InternalError
       parameters:
+      - name: userId
+        in: query
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
       - name: status
         in: query
         required: false

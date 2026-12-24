@@ -1,6 +1,6 @@
 # API 与前后端通信规范
 
-完整 48 个端点的路径、请求体和响应 Schema 以仓库 OpenAPI 契约为准：
+完整 51 个端点的路径、请求体和响应 Schema 以仓库 OpenAPI 契约为准：
 
 - 契约源文件：`contracts/openapi/{openapi,shared,core-user,core-admin,ext}.yaml`
 - 打包产物：`contracts/dist/openapi.yaml`
@@ -11,11 +11,13 @@
 
 - 外部统一前缀：`/api/v1`（OpenAPI 中 `servers[0].url = "/api/v1"`，因此 `paths` 下写的是 `/auth/login` 等相对路径）。
 - 请求头：`Authorization: Bearer <accessToken>`。
-- 登录返回 `{ accessToken, tokenType: "Bearer", expiresIn: 7200, user: CurrentUser }`，前端 token 仅持久化到 `localStorage['civrs.token']`。
+- 登录返回 `{ accessToken, tokenType: "Bearer", expiresIn: 86400, user: CurrentUser }`，前端 token 仅持久化到 `localStorage['civrs.token']`。
 - **公开白名单接口**（无需 JWT）：
   - `POST /api/v1/auth/register`
   - `POST /api/v1/auth/login`
   - `GET /api/v1/files/{id}/content`（场地图片二进制；公开读是因为浏览器 `<img>` 标签不会带 Bearer 头）
+  - `GET /api/v1/venues`、`GET /api/v1/venues/{id}`、`GET /api/v1/venues/{id}/slots`
+  - `GET /api/v1/announcements`
   - `GET /api/v1/health`
   - `GET /api/v1/api-docs`（运行期接口契约 JSON）
 - 其余接口必须携带有效 JWT 且数据库中账号 `status = ACTIVE`。账号被禁用后旧 token 下一次请求即被拒。
@@ -98,10 +100,11 @@
 默认场地规则（可在场地 `rules` 中配置）：
 
 - `maxAdvanceDays = 14`：从服务端当天日期起最多提前 14 天（含当天）。
-- `cancelBeforeMinutes = 60`：用户自助取消须满足 `now <= startAt - cancelBeforeMinutes`；开始后管理员也不能对已过结束时间订单执行取消。
+- 演示场地的 `cancelBeforeMinutes = 120`。待审核可随时取消。已通过须满足 `now <= startAt - cancelBeforeMinutes`。
 - `maxPeoplePerBooking = min(50, venue.capacity)`：`peopleCount` 还须 ≤ `min(remaining, venue.capacity, maxPeoplePerBooking)`。
 - **预订截止时间**：`startAt`（时段开始后不能再新建预约），场地还须 `OPEN`、时段还须 `OPEN`。
-- **签到窗口**：`[startAt - 30 分钟, endAt]`，闭区间，且状态为 `APPROVED`。
+- 只有已通过的预约可在开始前 15 分钟至开始后 30 分钟（含两端，最迟为时段结束）自助签到或由管理员核销。
+- 新建时段 `windows[].exclusive` 默认 true，单个团体可预约整个时段。传 false 时按人数共享。详见 [MySQL 与接口联调](backend-mysql.md)。
 
 ### 错误码速查
 
@@ -122,7 +125,7 @@
 | 409 | `IDEMPOTENCY_KEY_REUSED` | 同一 `Idempotency-Key` 对应了不同请求参数 |
 | 409 | `RESERVATION_STATE_INVALID` | 当前状态不允许取消/审核/签到等流转 |
 | 409 | `VERSION_CONFLICT` | 乐观锁版本过期；刷新详情让用户复核 |
-| 409 | `SLOT_OVERLAP` / `SLOT_CAPACITY_TOO_SMALL` | 时段重叠 / 新容量小于已占人数 |
+| 409 | `SLOT_OVERLAP` / `SLOT_CAPACITY_TOO_SMALL` / `VENUE_SLOT_CONFLICT` | 时段重叠 / 新容量小于已占人数 |
 | 409 | `SLOT_HAS_ACTIVE_RESERVATIONS` / `VENUE_HAS_ACTIVE_RESERVATIONS` | 存在未来有效预约，禁止直接关闭时段/场地（需先取消或驳回） |
 | 409 | `SLOT_ALREADY_STARTED` | 已开始时段不允许创建或修改 |
 | 409 | `CHECKIN_WINDOW_INVALID` / `CHECKIN_DUPLICATE` | 不在签到窗口 / 已有签到记录 |

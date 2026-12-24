@@ -36,18 +36,19 @@ public class AnnouncementService {
     }
 
     @Transactional
-    public AnnouncementDtos.AnnouncementAdminVO create(AnnouncementDtos.AnnouncementUpsert req) {
+    public AnnouncementDtos.AnnouncementAdminVO create(long operatorId, AnnouncementDtos.AnnouncementUpsert req) {
         if ("OFFLINE".equals(req.status())) throw BizException.badRequest("VALIDATION_FAILED", "新建公告不能直接为 OFFLINE");
         LocalDateTime[] range = range(req);
         LocalDateTime now = TimeUtil.now();
         Announcement a = new Announcement();
+        a.setPublisherId(operatorId);
         a.setTitle(req.title().trim()); a.setContent(req.content()); a.setStatus(req.status()); a.setStartAt(range[0]); a.setEndAt(range[1]);
         a.setPublishedAt("PUBLISHED".equals(req.status()) ? now : null); a.setVersion(0); a.setCreatedAt(now); a.setUpdatedAt(now);
         mapper.insert(a); return toAdmin(a);
     }
 
     @Transactional
-    public AnnouncementDtos.AnnouncementAdminVO update(long id, AnnouncementDtos.AnnouncementUpsert req) {
+    public AnnouncementDtos.AnnouncementAdminVO update(long operatorId, long id, AnnouncementDtos.AnnouncementUpsert req) {
         Announcement cur = mapper.selectById(id);
         if (cur == null) throw BizException.notFound("RESOURCE_NOT_FOUND", "公告不存在");
         if (req.version() == null) throw BizException.badRequest("VALIDATION_FAILED", "version 必填");
@@ -58,6 +59,7 @@ public class AnnouncementService {
         uw.eq("id", id).eq("version", req.version()).set("title", req.title().trim()).set("content", req.content())
           .set("status", req.status()).set("start_at", range[0]).set("end_at", range[1]).set("published_at", pub)
           .set("version", cur.getVersion() + 1).set("updated_at", now);
+        if ("PUBLISHED".equals(req.status()) && !"PUBLISHED".equals(cur.getStatus())) uw.set("publisher_id", operatorId);
         if (mapper.update(null, uw) != 1) throw BizException.conflict("VERSION_CONFLICT", "公告已被修改，请刷新后重试");
         return toAdmin(mapper.selectById(id));
     }
@@ -72,4 +74,3 @@ public class AnnouncementService {
                 TimeUtil.iso(a.getStartAt()), TimeUtil.iso(a.getEndAt()), a.getVersion(), TimeUtil.iso(a.getCreatedAt()), TimeUtil.iso(a.getUpdatedAt()));
     }
 }
-

@@ -22,6 +22,7 @@ public class FileController {
     public ApiResponse<FileService.UploadedView> upload(@RequestParam("file") MultipartFile file) {
         return ApiResponse.ok(service.upload(file, SecurityUtils.userId()));
     }
+    @io.swagger.v3.oas.annotations.security.SecurityRequirements
     @GetMapping("/{id}/content")
     public ResponseEntity<Resource> content(@PathVariable long id) {
         FileService.LoadedFile f = service.load(id);
@@ -31,4 +32,3 @@ public class FileController {
                 .body(new FileSystemResource(f.path()));
     }
 }
-

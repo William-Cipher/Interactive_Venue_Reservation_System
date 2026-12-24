@@ -1,6 +1,5 @@
 package com.civrs.modules.core.seed;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.civrs.common.util.TimeUtil;
 import com.civrs.modules.core.iam.*;
 import com.civrs.modules.core.slot.TimeSlot;
@@ -12,14 +11,14 @@ import java.time.LocalTime;
 import java.util.List;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.annotation.Value;
+import java.nio.charset.StandardCharsets;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 
 @Component
-@ConditionalOnProperty(prefix = "app.seed", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class DataSeeder implements ApplicationRunner {
     private final UserAccountMapper userMapper;
     private final UserRoleMapper roleMapper;
@@ -28,10 +27,19 @@ public class DataSeeder implements ApplicationRunner {
     private final TimeSlotMapper slotMapper;
     private final PasswordEncoder encoder;
     private final TransactionTemplate txTemplate;
+    private final boolean demo;
+    private final String adminAccount;
+    private final String adminPassword;
 
     public DataSeeder(UserAccountMapper userMapper, UserRoleMapper roleMapper, VenueMapper venueMapper,
                       VenueManagerMapper managerMapper, TimeSlotMapper slotMapper,
-                      PasswordEncoder encoder, TransactionTemplate txTemplate) {
+                      PasswordEncoder encoder, TransactionTemplate txTemplate,
+                      @Value("${app.seed.enabled}") boolean demo,
+                      @Value("${app.seed.admin-account}") String adminAccount,
+                      @Value("${app.seed.admin-password}") String adminPassword) {
+        this.demo = demo;
+        this.adminAccount = adminAccount;
+        this.adminPassword = adminPassword;
         this.userMapper = userMapper; this.roleMapper = roleMapper; this.venueMapper = venueMapper; this.managerMapper = managerMapper;
         this.slotMapper = slotMapper; this.encoder = encoder; this.txTemplate = txTemplate;
     }
@@ -43,9 +51,15 @@ public class DataSeeder implements ApplicationRunner {
 
     private void seed() {
         if (userMapper.selectCount(null) > 0) return;
-        Long admin = user("admin", "系统管理员", "10000001", "STUDENT", "Admin@123456", List.of("SYSTEM_ADMIN", "USER"));
-        Long manager = user("venueadmin", "场地管理员", "10000002", "TEACHER", "Admin@123456", List.of("VENUE_ADMIN", "USER"));
-        Long student = user("student01", "张同学", "20240001", "STUDENT", "User@123456", List.of("USER"));
+        String password = demo && adminPassword.isBlank() ? "Admin@123456" : adminPassword;
+        if (!adminAccount.matches("[a-zA-Z0-9_]{4,32}") || password.isBlank() || password.length() < 12
+                || password.length() > 64 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalStateException("空库请配置 ADMIN_ACCOUNT（4-32 位字母数字下划线）和 ADMIN_PASSWORD（12-64 位，最多 72 字节）");
+        }
+        user(adminAccount, "系统管理员", "10000001", "TEACHER", password, List.of("SYSTEM_ADMIN"));
+        if (!demo) return;
+        Long manager = user("venueadmin", "场地管理员", "10000002", "TEACHER", "Admin@123456", List.of("VENUE_ADMIN"));
+        user("student01", "张同学", "20240001", "STUDENT", "User@123456", List.of("USER"));
         user("teacher01", "李老师", "T10001", "TEACHER", "User@123456", List.of("USER"));
         LocalDateTime now = TimeUtil.now();
         long[] vids = new long[4];
@@ -63,9 +77,10 @@ public class DataSeeder implements ApplicationRunner {
                 for (String r : ranges) {
                     String[] parts = r.split("-");
                     LocalTime st = LocalTime.parse(parts[0]), et = LocalTime.parse(parts[1]);
-                    if (!LocalDateTime.of(d, st).isAfter(now)) continue;
+                    if (st.isBefore(v.getOpenTime()) || et.isAfter(v.getCloseTime()) || !LocalDateTime.of(d, st).isAfter(now)) continue;
                     TimeSlot s = new TimeSlot();
                     s.setVenueId(vid); s.setBookingDate(d); s.setStartTime(st); s.setEndTime(et);
+                    s.setExclusiveBooking(vid != vids[3]);
                     s.setCapacity(v.getCapacity()); s.setReservedCount(0); s.setStatus("OPEN"); s.setVersion(0); s.setCreatedAt(now); s.setUpdatedAt(now);
                     slotMapper.insert(s);
                 }
@@ -87,9 +102,8 @@ public class DataSeeder implements ApplicationRunner {
         Venue v = new Venue();
         v.setName(name); v.setType(type); v.setLocation(loc); v.setCapacity(cap); v.setDescription("校园共享互动空间，请爱护设施并按预约时段使用。");
         v.setCoverUrl(null); v.setImageUrls("[]"); v.setOpenTime(LocalTime.parse(open)); v.setCloseTime(LocalTime.parse(close)); v.setStatus("OPEN");
-        v.setMaxAdvanceDays(14); v.setCancelBeforeMinutes(60); v.setMaxPeoplePerBooking(Math.min(50, cap)); v.setVersion(0); v.setCreatedAt(now); v.setUpdatedAt(now);
+        v.setMaxAdvanceDays(14); v.setCancelBeforeMinutes(120); v.setMaxPeoplePerBooking(Math.min(50, cap)); v.setVersion(0); v.setCreatedAt(now); v.setUpdatedAt(now);
         venueMapper.insert(v);
         return v.getId();
     }
 }
-

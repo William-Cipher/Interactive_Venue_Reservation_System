@@ -30,6 +30,11 @@ public class Reservation {
 
     private Integer peopleCount;
 
+    private Boolean exclusiveBooking;
+
+    public Boolean getExclusiveBooking() { return exclusiveBooking; }
+    public void setExclusiveBooking(Boolean exclusiveBooking) { this.exclusiveBooking = exclusiveBooking; }
+
     private String purpose;
 
     private String status;

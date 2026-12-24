@@ -12,10 +12,13 @@ import com.civrs.common.exception.BizException;
 public class LoginRateLimiter {
     private static final Logger log = LoggerFactory.getLogger(LoginRateLimiter.class);
     private final StringRedisTemplate redis;
+    @org.springframework.beans.factory.annotation.Value("${app.redis-enabled}")
+    private boolean redisEnabled;
 
     public LoginRateLimiter(StringRedisTemplate redis) { this.redis = redis; }
 
     public void assertAllowed(String account, String ip) {
+        if (!redisEnabled) return;
         try {
             String val = redis.opsForValue().get(key(account, ip));
             if (val != null && Long.parseLong(val) >= 5) {
@@ -25,6 +28,7 @@ public class LoginRateLimiter {
         catch (Exception e) { log.warn("Redis rate limit unavailable, fail-open: {}", e.getMessage()); }
     }
     public void onFailure(String account, String ip) {
+        if (!redisEnabled) return;
         try {
             String k = key(account, ip);
             Long count = redis.opsForValue().increment(k);
@@ -32,8 +36,8 @@ public class LoginRateLimiter {
         } catch (Exception e) { log.warn("Redis rate limit counter failed: {}", e.getMessage()); }
     }
     public void onSuccess(String account, String ip) {
+        if (!redisEnabled) return;
         try { redis.delete(key(account, ip)); } catch (Exception ignored) {}
     }
     private String key(String account, String ip) { return "rl:login:" + ip + ":" + account; }
 }
-
