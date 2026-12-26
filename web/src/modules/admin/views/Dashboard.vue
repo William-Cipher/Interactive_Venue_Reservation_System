@@ -20,7 +20,13 @@
 </template>
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
-import * as echarts from "echarts";
+import * as echarts from "echarts/core";
+import { BarChart, LineChart } from "echarts/charts";
+import { GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
+import { CanvasRenderer } from "echarts/renderers";
+
+// 按需注册：统计看板只用到折线图 / 柱状图 + 坐标系 / 提示 / 图例 + Canvas 渲染器
+echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
 import { PageContainer } from "@/shared";
 import type { StatsOverview } from "@/shared";
 import { adminApi } from "../api";
