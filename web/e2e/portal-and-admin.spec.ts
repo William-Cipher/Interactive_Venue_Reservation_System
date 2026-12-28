@@ -20,6 +20,9 @@ test.describe("CIVRS Docker 集成 E2E（需设置 E2E_BASE_URL）", () => {
     await page.getByPlaceholder("请输入账号").fill("student01");
     await page.getByPlaceholder("请输入密码").fill("User@123456");
     await page.getByRole("button", { name: "登录", exact: true }).click();
+    // 先等登录完成（URL 跳到首页、token 已写入 localStorage）再整页跳转；
+    // 否则 goto 会在登录请求还没回来时就把它取消（trace 里 /auth/login 的 status = -1）。
+    await expect(page).toHaveURL(/\/$/);
     await page.goto("/admin/users");
     await expect(page).toHaveURL(/\/403$/);
   });
@@ -29,6 +32,7 @@ test.describe("CIVRS Docker 集成 E2E（需设置 E2E_BASE_URL）", () => {
     await page.getByPlaceholder("请输入账号").fill("admin");
     await page.getByPlaceholder("请输入密码").fill("Admin@123456");
     await page.getByRole("button", { name: "登录", exact: true }).click();
+    await expect(page).toHaveURL(/\/$/); // 同样：等登录成功再 goto，别打断 /auth/login
     await page.goto("/admin/stats");
     await expect(page.getByText("运营统计看板")).toBeVisible();
   });
