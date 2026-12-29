@@ -45,6 +45,8 @@ tags:
     description: file module endpoints for CIVRS
   - name: system
     description: system module endpoints for CIVRS
+  - name: pairing
+    description: pairing module endpoints for CIVRS
 paths:
   /admin/announcements:
     $ref: ./ext.yaml#/paths/~1admin~1announcements
@@ -138,6 +140,18 @@ paths:
     $ref: ./ext.yaml#/paths/~1venues~1{id}~1reviews
   /venues/{id}/slots:
     $ref: ./core-user.yaml#/paths/~1venues~1{id}~1slots
+  /venues/{id}/pairings:
+    $ref: ./ext.yaml#/paths/~1venues~1{id}~1pairings
+  /pairings:
+    $ref: ./ext.yaml#/paths/~1pairings
+  /pairings/my:
+    $ref: ./ext.yaml#/paths/~1pairings~1my
+  /pairings/{id}/join:
+    $ref: ./ext.yaml#/paths/~1pairings~1{id}~1join
+  /pairings/{id}/quit:
+    $ref: ./ext.yaml#/paths/~1pairings~1{id}~1quit
+  /pairings/{id}/close:
+    $ref: ./ext.yaml#/paths/~1pairings~1{id}~1close
 components:
   securitySchemes:
     bearerAuth:

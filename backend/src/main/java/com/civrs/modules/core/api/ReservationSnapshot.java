@@ -10,5 +10,5 @@ public record ReservationSnapshot(
     LocalDate bookingDate, LocalTime startTime, LocalTime endTime, Integer peopleCount,
     String status, Integer version, String purpose,
     LocalDateTime createdAt, LocalDateTime reviewedAt, LocalDateTime checkedInAt,
-    String applicantName, String applicantCampusId, String applicantAccount
+    String applicantName, String applicantCampusId, String applicantAccount, Integer capacity
 ) {}

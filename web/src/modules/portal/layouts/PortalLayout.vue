@@ -6,6 +6,7 @@
         <el-menu mode="horizontal" :ellipsis="false" router :default-active="$route.path" class="top-menu">
           <el-menu-item index="/">预约场地</el-menu-item>
           <el-menu-item index="/reservations">我的预约</el-menu-item>
+          <el-menu-item index="/my-pairings">我的拼场</el-menu-item>
           <el-menu-item index="/notifications">通知与公告</el-menu-item>
         </el-menu>
       </div>
@@ -53,7 +54,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer); controller?.abort(); do
 .portal-shell { min-height: 100vh; }
 .portal-header { display: flex; justify-content: space-between; align-items: center; background: #fff; border-bottom: 1px solid #e2e8f0; padding: 0 32px; height: 64px; }
 .portal-nav-left, .portal-nav-right { display: flex; align-items: center; gap: 22px; }
-.top-menu { border-bottom: none; min-width: 420px; }
+.top-menu { border-bottom: none; min-width: 520px; }
 .portal-main { padding: 0; }
 .bell-badge :deep(.el-button) { font-size: 16px; }
 .user-chip { cursor: pointer; font-weight: 500; }

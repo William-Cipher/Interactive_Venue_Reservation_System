@@ -20,7 +20,7 @@ com.civrs
 ├── security/          # JWT 签发与解析、JWT 过滤器、LoginUser、SecurityConfig、登录限流
 ├── modules/
 │   ├── core/          # A：iam、venue、slot、reservation、seed；api（Facade 接口与快照 record）；event（领域事件）
-│   └── ext/           # B：review、notification、announcement、checkin、stats、file；api（ReviewQueryFacade）
+│   └── ext/           # B：review、notification、announcement、checkin、stats、file、pairing；api（ReviewQueryFacade、PairingPostFacade、PairingQueryFacade）
 └── CivrsApplication.java
 ```
 
@@ -68,6 +68,8 @@ Facade 接口也是 Java `interface`。如果 MyBatis 扫描整个 `modules.*` �
 | B | `announcement` | 独立于个人通知，`start_at/end_at` 控制生效窗口，不物理删除（`OFFLINE` 下线） |
 | B | `checkin_record` | `UNIQUE(reservation_id)` 防重复签到，与 A 的 `CHECKED_IN` 状态同事务提交 |
 | B | `file_object` | `stored_name` 唯一（服务端 UUID 文件名）；`url` 入库后回写为 `/api/v1/files/{id}/content` |
+| B | `pairing_post` | `UNIQUE(reservation_id)` 一预约一个招募；`current_people/needed_people/joined_people`；状态 `OPEN/FULL/CLOSED/CANCELLED`；行锁 `SELECT ... FOR UPDATE` + `version` 防超招 |
+| B | `pairing_member` | `people_count`、`status(JOINED/QUIT)`；MySQL 生成列 `active_post_user` 仅 `JOINED` 非 NULL，与 `post_id` 组成唯一索引防重复加入且允许退出后再加入 |
 
 只读统计视图：`v_reservation_stats(reservation_id, venue_id, user_id, booking_date, status, people_count, start_time, end_time)` 与 `v_venue_stats(venue_id, venue_name, venue_type, status)` 由 A 的 Flyway 创建，B 的统计 `JdbcTemplate` 仅 `SELECT`。
 

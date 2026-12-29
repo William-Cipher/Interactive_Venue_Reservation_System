@@ -25,6 +25,7 @@ import com.civrs.modules.core.slot.TimeSlot;
 import com.civrs.modules.core.slot.TimeSlotMapper;
 import com.civrs.modules.core.venue.Venue;
 import com.civrs.modules.core.venue.VenueMapper;
+import com.civrs.modules.ext.api.PairingPostFacade;
 import com.civrs.modules.ext.api.ReviewQueryFacade;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -52,21 +53,24 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
     private final TransactionTemplate txTemplate;
     private final ApplicationEventPublisher publisher;
     private final ObjectProvider<ReviewQueryFacade> reviewFacadeProvider;
+    private final ObjectProvider<PairingPostFacade> pairingFacadeProvider;
 
     public ReservationService(ReadCache cache, ReservationMapper reservationMapper, TimeSlotMapper slotMapper, VenueMapper venueMapper,
                               UserAccountMapper userMapper, ApprovalLogMapper logMapper, VenueAccessFacade venueAccess,
                               TransactionTemplate txTemplate, ApplicationEventPublisher publisher,
-                              ObjectProvider<ReviewQueryFacade> reviewFacadeProvider) {
+                              ObjectProvider<ReviewQueryFacade> reviewFacadeProvider,
+                              ObjectProvider<PairingPostFacade> pairingFacadeProvider) {
         this.cache = cache;
         this.reservationMapper = reservationMapper; this.slotMapper = slotMapper; this.venueMapper = venueMapper;
         this.userMapper = userMapper; this.logMapper = logMapper; this.venueAccess = venueAccess;
         this.txTemplate = txTemplate; this.publisher = publisher; this.reviewFacadeProvider = reviewFacadeProvider;
+        this.pairingFacadeProvider = pairingFacadeProvider;
     }
 
     @Override
     public Optional<ReservationSnapshot> findSnapshot(long reservationId) {
         Reservation r = reservationMapper.selectById(reservationId);
-        return r == null ? Optional.empty() : Optional.of(toSnapshot(r, userMapper.selectById(r.getUserId())));
+        return r == null ? Optional.empty() : Optional.of(toSnapshot(r, userMapper.selectById(r.getUserId()), venueCapacity(r.getVenueId())));
     }
 
     @Override
@@ -74,8 +78,10 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
         if (ids == null || ids.isEmpty()) return List.of();
         List<Reservation> rs = reservationMapper.selectBatchIds(ids.stream().distinct().limit(500).toList());
         Set<Long> uids = rs.stream().map(Reservation::getUserId).collect(Collectors.toSet());
+        Set<Long> vids = rs.stream().map(Reservation::getVenueId).collect(Collectors.toSet());
         Map<Long, UserAccount> users = uids.isEmpty() ? Map.of() : userMapper.selectBatchIds(uids).stream().collect(Collectors.toMap(UserAccount::getId, Function.identity()));
-        return rs.stream().map(r -> toSnapshot(r, users.get(r.getUserId()))).toList();
+        Map<Long, Venue> venues = vids.isEmpty() ? Map.of() : venueMapper.selectBatchIds(vids).stream().collect(Collectors.toMap(Venue::getId, Function.identity()));
+        return rs.stream().map(r -> toSnapshot(r, users.get(r.getUserId()), venues.get(r.getVenueId()) == null ? 0 : venues.get(r.getVenueId()).getCapacity())).toList();
     }
 
     public ReservationDtos.ReservationDetail create(long userId, String idemKey, ReservationDtos.ReservationCreate req) {
@@ -128,6 +134,11 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
         r.setIdempotencyKey(idemKey); r.setRequestHash(hash); r.setVersion(0); r.setCreatedAt(now); r.setUpdatedAt(now);
         reservationMapper.insert(r);
         writeLog(r.getId(), null, "PENDING", userId, "用户提交预约", now);
+        if (req.pairing() != null) {
+            PairingPostFacade pairingFacade = pairingFacadeProvider.getIfAvailable();
+            if (pairingFacade == null) throw BizException.badRequest("PAIRING_UNAVAILABLE", "拼场功能暂不可用，请稍后再试");
+            pairingFacade.createForReservation(userId, r.getId(), venueId, slotId, req.bookingDate(), v.getCapacity(), req.pairing());
+        }
         return toDetailFor(r, userId, true);
     }
 
@@ -330,11 +341,12 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
     private ReservationDtos.Applicant applicant(UserAccount u, Long uid) {
         return new ReservationDtos.Applicant(String.valueOf(uid), u == null ? "未知用户" : u.getName(), u == null ? "" : u.getCampusId(), u == null ? "" : u.getAccount());
     }
-    private ReservationSnapshot toSnapshot(Reservation r, UserAccount u) {
+    private Integer venueCapacity(long venueId) { Venue v = venueMapper.selectById(venueId); return v == null ? 0 : v.getCapacity(); }
+    private ReservationSnapshot toSnapshot(Reservation r, UserAccount u, Integer capacity) {
         return new ReservationSnapshot(r.getId(), r.getUserId(), r.getVenueId(), r.getVenueName(), r.getVenueLocation(), r.getSlotId(),
                 r.getBookingDate(), r.getStartTime(), r.getEndTime(), r.getPeopleCount(), r.getStatus(), r.getVersion(), r.getPurpose(),
                 r.getCreatedAt(), r.getReviewedAt(), r.getCheckedInAt(),
-                u == null ? "未知用户" : u.getName(), u == null ? "" : u.getCampusId(), u == null ? "" : u.getAccount());
+                u == null ? "未知用户" : u.getName(), u == null ? "" : u.getCampusId(), u == null ? "" : u.getAccount(), capacity);
     }
     private void writeLog(Long rid, String from, String to, Long op, String comment, LocalDateTime now) {
         ApprovalLog l = new ApprovalLog(); l.setReservationId(rid); l.setFromStatus(from); l.setToStatus(to); l.setOperatorId(op); l.setComment(comment); l.setCreatedAt(now);

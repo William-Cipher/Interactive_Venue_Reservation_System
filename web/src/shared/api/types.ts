@@ -35,3 +35,11 @@ export type UserAdminVO = components["schemas"]["UserAdminVO"];
 export type ManagersView = components["schemas"]["ManagersView"];
 
 export interface ApiEnvelope<T> { code: string; message: string; data: T | null; traceId: string; fieldErrors?: Array<{ field: string; reason: string }>; }
+
+export type ReservationCreate = components["schemas"]["ReservationCreate"];
+export type PairingInput = components["schemas"]["PairingInput"];
+export type PairingCreateRequest = components["schemas"]["PairingCreateRequest"];
+export type PairingJoinRequest = components["schemas"]["PairingJoinRequest"];
+export type PairingCardVO = components["schemas"]["PairingCardVO"];
+export type PairingSkillLevel = PairingInput["skillLevel"];
+export type PairingStatus = PairingCardVO["status"];

@@ -1142,3 +1142,265 @@ paths:
         '500':
           $ref: ./shared.yaml#/components/responses/InternalError
       security: []
+  /venues/{id}/pairings:
+    get:
+      summary: 查看某场地某日的临时拼场列表（登录用户可见）
+      operationId: listVenuePairings
+      tags:
+      - pairing
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: bookingDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: slotId
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[1-9]\d*$
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data: &id002
+                    type: array
+                    items: &id001
+                      $ref: ./shared.yaml#/components/schemas/PairingCardVO
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+  /pairings:
+    post:
+      summary: 为本人已有的有效预约发布拼场招募
+      operationId: createPairing
+      tags:
+      - pairing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/PairingCreateRequest
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data: *id001
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./shared.yaml#/components/responses/Conflict
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+  /pairings/my:
+    get:
+      summary: 查看我发起或已加入的拼场列表
+      operationId: listMyPairings
+      tags:
+      - pairing
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data: *id002
+                  traceId:
+                    type: string
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+  /pairings/{id}/join:
+    post:
+      summary: 申请加入指定拼场（原子占位，满员拦截）
+      operationId: joinPairing
+      tags:
+      - pairing
+      parameters:
+      - &id003
+        name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/PairingJoinRequest
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data: *id001
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./shared.yaml#/components/responses/Conflict
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+  /pairings/{id}/quit:
+    post:
+      summary: 退出已加入的拼场并释放招募名额
+      operationId: quitPairing
+      tags:
+      - pairing
+      parameters:
+      - *id003
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data: *id001
+                  traceId:
+                    type: string
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./shared.yaml#/components/responses/Conflict
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+  /pairings/{id}/close:
+    post:
+      summary: 发起人结束拼场招募（仅发起人可操作）
+      operationId: closePairing
+      tags:
+      - pairing
+      parameters:
+      - *id003
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data: *id001
+                  traceId:
+                    type: string
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError

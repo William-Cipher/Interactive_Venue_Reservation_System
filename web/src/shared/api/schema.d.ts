@@ -791,6 +791,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/venues/{id}/pairings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查看某场地某日的临时拼场列表（登录用户可见） */
+        get: operations["listVenuePairings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pairings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 为本人已有的有效预约发布拼场招募 */
+        post: operations["createPairing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pairings/my": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查看我发起或已加入的拼场列表 */
+        get: operations["listMyPairings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pairings/{id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 申请加入指定拼场（原子占位，满员拦截） */
+        post: operations["joinPairing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pairings/{id}/quit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 退出已加入的拼场并释放招募名额 */
+        post: operations["quitPairing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pairings/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 发起人结束拼场招募（仅发起人可操作） */
+        post: operations["closePairing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1299,6 +1401,32 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
+        /** @description 预约时可选填写的拼场招募信息（场馆与时间自动取自预约本身） */
+        PairingInput: {
+            /**
+             * Format: int32
+             * @description 发起人方当前已有的人数
+             * @example 2
+             */
+            currentPeople: number;
+            /**
+             * Format: int32
+             * @description 希望招募的人数
+             * @example 2
+             */
+            neededPeople: number;
+            /**
+             * @description 期望技能水平，默认 ANY 不限
+             * @default ANY
+             * @enum {string}
+             */
+            skillLevel: "ANY" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+            /**
+             * @description 额外说明（如运动方式、装备、备注）
+             * @example 羽毛球双打缺两位，自带球拍
+             */
+            description?: string | null;
+        };
         ReservationCreate: {
             venueId: string;
             slotId: string;
@@ -1307,6 +1435,7 @@ export interface components {
             purpose: string;
             /** Format: int32 */
             peopleCount: number;
+            pairing?: components["schemas"]["PairingInput"];
         };
         CancelRequest: {
             /** Format: int32 */
@@ -1379,11 +1508,105 @@ export interface components {
             maxBookablePeople: number;
             /** @enum {string} */
             status: "AVAILABLE" | "FULL" | "CLOSED" | "BOOKING_CLOSED";
+            /**
+             * Format: int32
+             * @description 该时段当前招募中的拼场帖子数
+             * @example 1
+             */
+            openPairingCount?: number;
         };
         SlotDayView: {
             date: string;
             serverTime: string;
             items: components["schemas"]["SlotAvailability"][];
+        };
+        PairingCardVO: {
+            id: string;
+            reservationId: string;
+            venueId: string;
+            venueName: string;
+            slotId: string;
+            /** Format: date */
+            bookingDate: string;
+            /** @example 19:00:00 */
+            startTime: string;
+            /** @example 21:00:00 */
+            endTime: string;
+            organizerId: string;
+            /**
+             * @description 脱敏后的发起人姓名
+             * @example 张*
+             */
+            organizerName: string;
+            /**
+             * Format: int32
+             * @description 发起人方当前人数
+             * @example 2
+             */
+            currentPeople: number;
+            /**
+             * Format: int32
+             * @description 计划招募人数
+             * @example 2
+             */
+            neededPeople: number;
+            /**
+             * Format: int32
+             * @description 已加入的其他用户总人数
+             * @example 1
+             */
+            joinedPeople: number;
+            /**
+             * Format: int32
+             * @description 还差多少人（neededPeople - joinedPeople）
+             * @example 1
+             */
+            remainingPeople: number;
+            /** @enum {string} */
+            skillLevel: "ANY" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+            description: string | null;
+            /**
+             * @description OPEN 招募中 / FULL 已满员 / CLOSED 已结束招募 / CANCELLED 已取消或原预约失效
+             * @enum {string}
+             */
+            status: "OPEN" | "FULL" | "CLOSED" | "CANCELLED";
+            /**
+             * @description 当前用户与该拼场的关系
+             * @enum {string}
+             */
+            myStatus: "ORGANIZER" | "JOINED" | "NONE";
+            /** Format: int32 */
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PairingCreateRequest: {
+            /** @description 本人已有的有效预约 ID */
+            reservationId: string;
+            /**
+             * Format: int32
+             * @example 2
+             */
+            currentPeople: number;
+            /**
+             * Format: int32
+             * @example 2
+             */
+            neededPeople: number;
+            /**
+             * @default ANY
+             * @enum {string}
+             */
+            skillLevel: "ANY" | "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+            description?: string | null;
+        };
+        PairingJoinRequest: {
+            /**
+             * Format: int32
+             * @description 本次申请加入的人数
+             * @example 1
+             */
+            peopleCount: number;
         };
     };
     responses: {
@@ -3334,6 +3557,211 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listVenuePairings: {
+        parameters: {
+            query?: {
+                bookingDate?: string;
+                slotId?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        /** @example success */
+                        message: string;
+                        data: components["schemas"]["PairingCardVO"][];
+                        traceId: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createPairing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairingCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        /** @example success */
+                        message: string;
+                        data: components["schemas"]["PairingCardVO"];
+                        traceId: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listMyPairings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        /** @example success */
+                        message: string;
+                        data: components["schemas"]["PairingCardVO"][];
+                        traceId: string;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    joinPairing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairingJoinRequest"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        /** @example success */
+                        message: string;
+                        data: components["schemas"]["PairingCardVO"];
+                        traceId: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    quitPairing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        /** @example success */
+                        message: string;
+                        data: components["schemas"]["PairingCardVO"];
+                        traceId: string;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    closePairing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        /** @example success */
+                        message: string;
+                        data: components["schemas"]["PairingCardVO"];
+                        traceId: string;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };

@@ -120,6 +120,9 @@ jobs:
       - name: Verify scheduled completion, completion rate and review
         run: node scripts/smoke-review.mjs
 
+      - name: Run venue pairing (shared sports booking) smoke test
+        run: node scripts/smoke-pairing.mjs
+
       - name: Install Chromium for Playwright
         working-directory: web
         run: npx playwright install --with-deps chromium

@@ -1,7 +1,7 @@
 # CIVRS · 校园互动场地预约系统
 
 > **Campus Interactive Venue Reservation System (CIVRS)**
-> 面向 4 人小组分工设计的校园场地预约 MVP：前后端分离、OpenAPI 契约先行、RBAC + 场地负责人数据范围、数据库原子占座、审核通知、二维码签到、评价与统计。
+> 面向 4 人小组分工设计的校园场地预约系统：前后端分离、OpenAPI 契约先行、RBAC + 场地负责人数据范围、数据库原子占座、审核通知、二维码签到、评价与统计，以及**场馆共享与临时拼场**社交功能。
 
 **后端联调从 [启动、数据库和接口说明](docs/backend-mysql.md) 开始。** Windows 可在项目根目录用 `.\scripts\local.ps1 Start` 启动独立 MySQL 和后端。当前接口以 OpenAPI 为准，原始蓝图保留作设计参考。
 
@@ -19,13 +19,28 @@
 
 本地验证包括 11 个单元与契约测试、3 个 MySQL 集成测试、51 个接口的运行期路径比对，以及真实 HTTP 预约、审批、取消、签到和评价。独立 MySQL 8.0.46 测试中，50 人并发抢一个独占时段只有一单成功，抢三个共享名额恰好三单成功。Compose 配置可用 `docker compose config --quiet` 检查。
 
+本仓库新增拼场功能后的本机实测：
+
+- 后端 `./mvnw clean package` 通过，OpenAPI 契约与全部 Controller 共 **57 个端点**严格一致测试通过。
+- 前端 `npm run typecheck`、`npm run test:unit`（12 个测试通过，含拼场 API 与卡片组件测试）和 `npm run build` 全部通过。
+- Docker Compose 四容器重建启动通过，运行时 Springdoc 与契约 **57 个操作**一致；拼场专项冒烟与 Chrome 拼场 UI 端到端全流程通过。
+
+## 1.1 特色功能：场馆共享与临时拼场
+
+面向篮球、羽毛球、乒乓球等运动场馆的社交化约伴机制：
+
+- **预约时一键发起**：在场地详情页选时段提交预约时勾选“同时发布拼场招募”，填写**当前人数**、**需要的人数**、**技能水平**（不限/新手/进阶/高手）与**额外描述**；拼场场馆与时段自动取预约本身，与建单处于**同一事务**（拼场参数不合法则整单回滚、不占名额）。
+- **选场地即可见**：场地详情页“临时拼场”面板展示当天其他已预约同学发布的拼场卡片（发起人脱敏姓名、时段、当前/招募/已加入/还差人数、技能与描述），时段卡片也显示“拼场招募可加入”角标。
+- **加入、退出与满员保护**：其他登录用户可按人数加入拼场；行锁 + 乐观锁控制并发不超招，满员自动变为 `FULL`，退出后自动恢复 `OPEN` 并释放剩余人数。发起人可手动“结束招募”（`CLOSED`），重复加入/自加/越权结束均被拦截。
+- **与预约生命周期联动**：原预约被取消、审核拒绝或过期时，拼场自动变为 `CANCELLED` 并立即从场地拼场面板隐藏；用户也可在“我的拼场”页为已有预约补发拼场或集中管理。
+
 ## 2. 四人分工与代码边界
 
 | 成员 | 主责模块与代码目录 | 独占写数据表 / 目录 | 备份 |
 |---|---|---|---|
 | **A · 后端核心** | `backend/.../modules/core/{iam,venue,slot,reservation}`、`security`、`common`、核心 OpenAPI、Flyway 核心表与视图、Java Facade 与领域事件 | `user_account`、`user_role`、`venue`、`venue_manager`、`time_slot`、`reservation`、`approval_log`；核心迁移合并审查权 | B |
-| **B · 后端扩展与运维** | `backend/.../modules/ext/{review,notification,announcement,checkin,stats,file}`、Docker Compose、Nginx、CI、备份脚本 | `review`、`notification`、`announcement`、`checkin_record`、`file_object` | A |
-| **C · 前端用户端** | `web/src/modules/portal/**`（登录注册、场地/时段、预约、签到二维码、评价、通知公告） | `modules/portal` 合并权；导出 `portalRoutes` | D |
+| **B · 后端扩展与运维** | `backend/.../modules/ext/{review,notification,announcement,checkin,stats,file,pairing}`、Docker Compose、Nginx、CI、备份脚本 | `review`、`notification`、`announcement`、`checkin_record`、`file_object`、`pairing_post`、`pairing_member` | A |
+| **C · 前端用户端** | `web/src/modules/portal/**`（登录注册、场地/时段、预约与拼场发起/加入、我的拼场、签到二维码、评价、通知公告） | `modules/portal` 合并权；导出 `portalRoutes` | D |
 | **D · 管理端与共享基座** | `web/src/modules/admin/**`、`web/src/shared/**`、路由守卫、生成类型、UI 规范与 Playwright 框架 | `modules/admin` 与 `src/shared` 唯一合并人；汇总公开路由 | C |
 
 关键边界规则：
@@ -50,8 +65,8 @@ civrs/
 │   ├── pom.xml                  # Spring Boot 3.5.16 / Java 17 release
 │   └── src/
 │       ├── main/java/com/civrs/ # common / security / modules.core / modules.ext
-│       ├── main/resources/      # application.yml + db/migration/V1,V2,V3,V4
-│       └── test/java/           # 规则、JWT、通用协议、51 端点契约覆盖测试
+│       ├── main/resources/      # application.yml + db/migration/V1~V5
+│       └── test/java/           # 规则（含拼场规则）、JWT、通用协议、57 端点契约覆盖测试
 ├── web/
 │   ├── Dockerfile               # Node22 构建 + Nginx1.27 运行镜像
 │   ├── nginx.conf               # SPA 回退与 /api/ 反向代理（proxy_pass 不带尾斜杠）
@@ -64,7 +79,8 @@ civrs/
 ├── scripts/
 │   ├── smoke-test.mjs           # 纯 HTTP 业务冒烟（并发/幂等/审核/通知/签到/RBAC/统计）
 │   ├── smoke-review.mjs         # 完成态后的评价闭环与防重冒烟
-│   └── check-runtime-openapi.mjs# 运行中的 Springdoc 与打包 OpenAPI 51 端点对比
+│   ├── smoke-pairing.mjs        # 临时拼场专项冒烟（发起/可见/并发加入/退出/联动取消/事务回滚）
+│   └── check-runtime-openapi.mjs# 运行中的 Springdoc 与打包 OpenAPI 57 端点对比
 ├── deploy/backup.sh             # MySQL 备份脚本（使用容器内环境变量，不在命令行暴露密码）
 ├── docs/
 │   ├── architecture.md / api-conventions.md / deployment.md
@@ -156,7 +172,7 @@ docker compose down -v       # 危险：同时删除数据库与上传文件卷�
 - `shared.yaml`：公共 Schema、错误响应组件与 `bearerAuth` 安全方案（A 提案、四人评审）。
 - `core-user.yaml`：A→C 的 10 个用户核心接口。
 - `core-admin.yaml`：A→D 的 20 个管理核心接口。
-- `ext.yaml`：B 提供的 21 个扩展/管理/公共运维接口（合计 **51 个操作**）。
+- `ext.yaml`：B 提供的 27 个扩展/管理/公共运维接口（含 6 个临时拼场接口，合计 **57 个操作**）。
 
 修改契约后执行：
 
@@ -166,7 +182,7 @@ npm ci
 npm run contract:generate   # 打包到 contracts/dist/openapi.yaml，并生成 web/src/shared/api/schema.d.ts
 npx redocly lint ../contracts/openapi/openapi.yaml
 cd ../backend
-./mvnw test                 # OpenApiCoverageTest 会检查 Controller 映射与 OpenAPI 51 个端点完全一致
+./mvnw test                 # OpenApiCoverageTest 会检查 Controller 映射与 OpenAPI 57 个端点完全一致
 ```
 
 生成的 `contracts/dist/openapi.yaml` 与 `schema.d.ts` **必须一起提交**。CI 会重新生成并检查 `git diff` 为空，防止改了 YAML 忘提交生成物。
@@ -188,6 +204,9 @@ SMOKE_BASE_URL=http://localhost/api/v1 SMOKE_STATE_FILE=/tmp/civrs-smoke.json no
 
 # 2. 等待系统自动完成签到预约，随后校验完成率、评分与重复评价拦截
 SMOKE_BASE_URL=http://localhost/api/v1 SMOKE_STATE_FILE=/tmp/civrs-smoke.json node scripts/smoke-review.mjs
+
+# 3. 场馆共享与临时拼场专项冒烟（自建专用测试场地，不污染种子场地）
+SMOKE_BASE_URL=http://localhost/api/v1 node scripts/smoke-pairing.mjs
 ```
 
 浏览器 E2E（需要先运行 `cd web && npx playwright install chromium`）：

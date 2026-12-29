@@ -11,11 +11,13 @@ import com.civrs.modules.core.reservation.ReservationMapper;
 import com.civrs.modules.core.venue.Venue;
 import com.civrs.modules.core.venue.VenueDtos;
 import com.civrs.modules.core.venue.VenueMapper;
+import com.civrs.modules.ext.api.PairingQueryFacade;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,16 +29,23 @@ public class TimeSlotService {
     private final TimeSlotMapper slotMapper;
     private final ReservationMapper reservationMapper;
     private final VenueAccessFacade venueAccess;
+    private final ObjectProvider<PairingQueryFacade> pairingFacadeProvider;
 
-    public TimeSlotService(VenueMapper venueMapper, TimeSlotMapper slotMapper, ReservationMapper reservationMapper, VenueAccessFacade venueAccess) {
+    public TimeSlotService(VenueMapper venueMapper, TimeSlotMapper slotMapper, ReservationMapper reservationMapper, VenueAccessFacade venueAccess,
+                           ObjectProvider<PairingQueryFacade> pairingFacadeProvider) {
         this.venueMapper = venueMapper; this.slotMapper = slotMapper; this.reservationMapper = reservationMapper; this.venueAccess = venueAccess;
+        this.pairingFacadeProvider = pairingFacadeProvider;
     }
 
     public VenueDtos.SlotDayView userDay(long venueId, LocalDate date) {
         Venue v = mustVenue(venueId);
         List<TimeSlot> slots = slotMapper.selectList(new LambdaQueryWrapper<TimeSlot>().eq(TimeSlot::getVenueId, venueId).eq(TimeSlot::getBookingDate, date).orderByAsc(TimeSlot::getStartTime));
         LocalDateTime now = TimeUtil.now();
-        List<VenueDtos.SlotAvailability> items = slots.stream().map(s -> toAvailability(v, s, now)).toList();
+        Map<Long, Long> pairingCounts = Map.of();
+        PairingQueryFacade pairingFacade = pairingFacadeProvider.getIfAvailable();
+        if (pairingFacade != null) pairingCounts = pairingFacade.countOpenBySlotIds(slots.stream().map(TimeSlot::getId).toList());
+        Map<Long, Long> countsRef = pairingCounts;
+        List<VenueDtos.SlotAvailability> items = slots.stream().map(s -> toAvailability(v, s, now, countsRef.getOrDefault(s.getId(), 0L).intValue())).toList();
         return new VenueDtos.SlotDayView(TimeUtil.date(date), TimeUtil.nowIso(), items);
     }
 
@@ -139,11 +148,11 @@ public class TimeSlotService {
         return slot;
     }
 
-    private VenueDtos.SlotAvailability toAvailability(Venue v, TimeSlot s, LocalDateTime now) {
+    private VenueDtos.SlotAvailability toAvailability(Venue v, TimeSlot s, LocalDateTime now, int openPairingCount) {
         int remaining = s.remaining();
         String status = BookingRules.slotDisplayStatus(v.getStatus(), s.getStatus(), s.getBookingDate(), s.getStartTime(), remaining, now, v.getMaxAdvanceDays());
         int maxBook = Math.max(0, Math.min(Math.min(remaining, v.getMaxPeoplePerBooking()), v.getCapacity()));
-        return new VenueDtos.SlotAvailability(String.valueOf(s.getId()), TimeUtil.time(s.getStartTime()), TimeUtil.time(s.getEndTime()), s.getCapacity(), remaining, maxBook, status, s.getExclusiveBooking());
+        return new VenueDtos.SlotAvailability(String.valueOf(s.getId()), TimeUtil.time(s.getStartTime()), TimeUtil.time(s.getEndTime()), s.getCapacity(), remaining, maxBook, status, s.getExclusiveBooking(), openPairingCount);
     }
     private VenueDtos.SlotAdminVO toAdmin(TimeSlot s) {
         return new VenueDtos.SlotAdminVO(String.valueOf(s.getId()), String.valueOf(s.getVenueId()), TimeUtil.date(s.getBookingDate()),

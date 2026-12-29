@@ -1,7 +1,9 @@
 package com.civrs.modules.core.reservation;
 
 import com.civrs.modules.core.api.ReservationSnapshot;
+import com.civrs.modules.ext.api.PairingInput;
 import com.civrs.common.util.TimeUtil;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -10,7 +12,8 @@ import java.util.List;
 public final class ReservationDtos {
     private ReservationDtos() {}
     public record ReservationCreate(@NotBlank String venueId, @NotBlank String slotId, @NotNull LocalDate bookingDate,
-                                    @NotBlank @Size(max = 200) String purpose, @NotNull @Min(1) Integer peopleCount) {}
+                                    @NotBlank @Size(max = 200) String purpose, @NotNull @Min(1) Integer peopleCount,
+                                    @Valid PairingInput pairing) {}
     public record Applicant(String id, String name, String campusId, String account) {}
     public record ApprovalLogView(String fromStatus, String toStatus, String operatorId, String operatorName, String comment, String createdAt) {}
     public record ApproveRequest(@NotNull Integer version, @Size(max = 500) String comment) {}

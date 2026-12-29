@@ -1,6 +1,6 @@
 # API 与前后端通信规范
 
-完整 51 个端点的路径、请求体和响应 Schema 以仓库 OpenAPI 契约为准：
+完整 57 个端点的路径、请求体和响应 Schema 以仓库 OpenAPI 契约为准：
 
 - 契约源文件：`contracts/openapi/{openapi,shared,core-user,core-admin,ext}.yaml`
 - 打包产物：`contracts/dist/openapi.yaml`
@@ -143,3 +143,17 @@
    - 若第一次请求其实已建单成功，后端命中唯一键并比对 `request_hash` 相同，会直接返回原预约（200）。
 4. 仅当用户修改了核心字段（`venueId`、`slotId`、`bookingDate`、`peopleCount`）或点击“重新填写”时，重新生成新的 UUID。
 5. 普通参数校验失败（请求未落库，不占用幂等唯一键）修改表单后沿用原键重试即可；若收到 `IDEMPOTENCY_KEY_REUSED`（说明该键已绑定其他已落库请求体），前端会自动生成新的 UUID 并刷新时段列表供用户再次确认。
+
+## 6. 场馆共享与临时拼场接口（B 提供，登录用户可用）
+
+- `GET /venues/{id}/pairings?bookingDate=YYYY-MM-DD&slotId=...`：查看场地某日拼场列表（仅展示原预约仍有效且未开始的记录；含 `myStatus` 标识当前用户关系 `ORGANIZER/JOINED/NONE`）。
+- `POST /reservations`（扩展）：请求体可选 `pairing: { currentPeople, neededPeople, skillLevel, description }`，与预约同事务创建；`skillLevel` 为 `ANY/BEGINNER/INTERMEDIATE/ADVANCED`。
+- `POST /pairings`：为本人已有的 `PENDING/APPROVED` 且未开始预约单独发布拼场（非本人预约返回 404）。
+- `POST /pairings/{id}/join`：体 `{ peopleCount }`；行锁串行化加入操作，超剩余名额拒绝。
+- `POST /pairings/{id}/quit`：退出本人已加入的拼场并回补剩余招募名额（若已结束招募则保持 `CLOSED`）。
+- `POST /pairings/{id}/close`：仅发起人可结束招募（非发起人 403）。
+- `GET /pairings/my`：返回我发起或当前已加入的拼场列表。
+
+**时段响应扩展**：`SlotAvailability` 新增非必填字段 `openPairingCount`（该时段当前 `OPEN` 状态的拼场帖子数），用于时段卡角标提示。
+
+**专属错误码**：`409 PAIRING_NUMBERS_INVALID`（人数小于 1、超过单次招募上限或与场地容量不符）、`409 PAIRING_ALREADY_EXISTS`（该预约已有拼场帖）、`409 PAIRING_SELF_JOIN`（发起人加入自己的局）、`409 PAIRING_ALREADY_JOINED`（重复加入）、`409 PAIRING_FULL`（剩余招募名额不足）、`409 PAIRING_NOT_OPEN`（已结束/已取消/原预约失效或已开始）、`409 PAIRING_NOT_JOINED`（未加入却执行退出）；字段格式错误走统一 `400 VALIDATION_FAILED`。

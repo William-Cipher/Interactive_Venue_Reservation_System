@@ -30,7 +30,8 @@ class OpenApiCoverageTest {
             com.civrs.modules.ext.checkin.AdminCheckinController.class,
             com.civrs.modules.ext.stats.StatsController.class,
             com.civrs.modules.ext.file.FileController.class,
-            com.civrs.modules.ext.infra.HealthController.class
+            com.civrs.modules.ext.infra.HealthController.class,
+            com.civrs.modules.ext.pairing.PairingController.class
     );
 
     private static final Set<String> HTTP_METHODS = Set.of("get", "post", "put", "patch", "delete");
@@ -88,7 +89,7 @@ class OpenApiCoverageTest {
             }
         }
 
-        assertEquals(51, expected.size(), "MVP baseline must contain 51 operations");
+        assertEquals(57, expected.size(), "Baseline must contain 57 operations (51 existing + 6 pairing)");
         assertEquals(expected, actual, "Controller mappings and OpenAPI contract differ");
     }
 

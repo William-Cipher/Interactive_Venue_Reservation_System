@@ -13,6 +13,7 @@ export const portalRoutes: RouteRecordRaw[] = [
       { path: "venues/:id", component: () => import("./views/VenueDetail.vue"), meta: { title: "场地详情" } },
       { path: "reservations", component: () => import("./views/MyReservations.vue"), meta: { title: "我的预约" } },
       { path: "reservations/:id", component: () => import("./views/ReservationDetail.vue"), meta: { title: "预约详情" } },
+      { path: "my-pairings", component: () => import("./views/MyPairings.vue"), meta: { title: "我的拼场" } },
       { path: "notifications", component: () => import("./views/Notifications.vue"), meta: { title: "通知与公告" } }
     ]
   }

@@ -521,6 +521,12 @@ components:
           - FULL
           - CLOSED
           - BOOKING_CLOSED
+        openPairingCount:
+          type: integer
+          format: int32
+          description: 该时段当前招募中的拼场帖子数
+          minimum: 0
+          example: 1
     SlotDayView:
       type: object
       required:
@@ -1035,6 +1041,8 @@ components:
           type: integer
           format: int32
           minimum: 1
+        pairing:
+          $ref: '#/components/schemas/PairingInput'
     ApproveRequest:
       type: object
       required:
@@ -1606,6 +1614,194 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/VenueRank'
+    PairingInput:
+      type: object
+      description: 预约时可选填写的拼场招募信息（场馆与时间自动取自预约本身）
+      required:
+      - currentPeople
+      - neededPeople
+      properties:
+        currentPeople:
+          type: integer
+          format: int32
+          description: 发起人方当前已有的人数
+          minimum: 1
+          maximum: 200
+          example: 2
+        neededPeople:
+          type: integer
+          format: int32
+          description: 希望招募的人数
+          minimum: 1
+          maximum: 20
+          example: 2
+        skillLevel:
+          type: string
+          description: 期望技能水平，默认 ANY 不限
+          enum:
+          - ANY
+          - BEGINNER
+          - INTERMEDIATE
+          - ADVANCED
+          default: ANY
+        description:
+          type: string
+          description: 额外说明（如运动方式、装备、备注）
+          nullable: true
+          maxLength: 200
+          example: 羽毛球双打缺两位，自带球拍
+    PairingCreateRequest:
+      type: object
+      required:
+      - reservationId
+      - currentPeople
+      - neededPeople
+      properties:
+        reservationId:
+          type: string
+          pattern: ^[1-9]\d*$
+          description: 本人已有的有效预约 ID
+        currentPeople:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 200
+          example: 2
+        neededPeople:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 20
+          example: 2
+        skillLevel:
+          type: string
+          enum:
+          - ANY
+          - BEGINNER
+          - INTERMEDIATE
+          - ADVANCED
+          default: ANY
+        description:
+          type: string
+          nullable: true
+          maxLength: 200
+    PairingJoinRequest:
+      type: object
+      required:
+      - peopleCount
+      properties:
+        peopleCount:
+          type: integer
+          format: int32
+          description: 本次申请加入的人数
+          minimum: 1
+          maximum: 20
+          example: 1
+    PairingCardVO:
+      type: object
+      required:
+      - id
+      - reservationId
+      - venueId
+      - venueName
+      - slotId
+      - bookingDate
+      - startTime
+      - endTime
+      - organizerId
+      - organizerName
+      - currentPeople
+      - neededPeople
+      - joinedPeople
+      - remainingPeople
+      - skillLevel
+      - description
+      - status
+      - myStatus
+      - version
+      - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        reservationId:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueName:
+          type: string
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+          format: date
+        startTime:
+          type: string
+          example: '19:00:00'
+        endTime:
+          type: string
+          example: '21:00:00'
+        organizerId:
+          type: string
+          pattern: ^[1-9]\d*$
+        organizerName:
+          type: string
+          description: 脱敏后的发起人姓名
+          example: 张*
+        currentPeople:
+          type: integer
+          format: int32
+          description: 发起人方当前人数
+          example: 2
+        neededPeople:
+          type: integer
+          format: int32
+          description: 计划招募人数
+          example: 2
+        joinedPeople:
+          type: integer
+          format: int32
+          description: 已加入的其他用户总人数
+          example: 1
+        remainingPeople:
+          type: integer
+          format: int32
+          description: 还差多少人（neededPeople - joinedPeople）
+          example: 1
+        skillLevel:
+          type: string
+          enum:
+          - ANY
+          - BEGINNER
+          - INTERMEDIATE
+          - ADVANCED
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+          - OPEN
+          - FULL
+          - CLOSED
+          - CANCELLED
+          description: OPEN 招募中 / FULL 已满员 / CLOSED 已结束招募 / CANCELLED 已取消或原预约失效
+        myStatus:
+          type: string
+          enum:
+          - ORGANIZER
+          - JOINED
+          - NONE
+          description: 当前用户与该拼场的关系
+        version:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
   responses:
     BadRequest:
       description: 参数校验或格式错误
