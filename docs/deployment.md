@@ -31,6 +31,12 @@ curl -fsS http://localhost/api/v1/health
 
 首次启动顺序由 Compose 健康检查保证：`mysql` 健康检查通过后 `backend` 才启动 → Flyway 执行 `V1`~`V4` 建表与视图 → `DataSeeder`/`ExtDataSeeder` 写入演示账号、场地、未来 7 天时段和公告（仅当用户表为空时执行） → `backend` 健康检查通过后 `nginx` 启动。
 
+本地冒烟脚本若需直连 backend（`http://localhost:8080/api/v1`），使用开发覆盖文件：
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+```
+`docker-compose.dev.yml` 仅给 backend 增加 `8080:8080` 宿主机映射；生产启动不加载该覆盖文件，因此生产只暴露 Nginx 端口。
+
 ### 2.2 关闭演示种子数据或全新环境重建
 
 - 若数据库**已经有用户数据**，即使 `APP_SEED_ENABLED=true` 种子逻辑也会自动跳过（幂等保护），不会覆盖现有账号密码。
@@ -42,6 +48,10 @@ curl -fsS http://localhost/api/v1/health
   ```
 
   `docker-compose.prod.yml` 强制 `APP_SEED_ENABLED=false`，并通过 `${JWT_SECRET:?...}`、`${DB_PASSWORD:?...}` 强制要求环境变量提供密钥，缺失时直接拒绝启动。
+
+生产启动只使用 `docker-compose.yml + docker-compose.prod.yml`，不加载 `docker-compose.dev.yml`；因此 backend 不映射宿主机 8080，只有 Nginx 暴露 `${HTTP_PORT:-80}`。
+
+**Redis 启动依赖**：Compose 中 backend 依赖 Redis 健康检查，Redis 是部署必需组件。应用内 `APP_REDIS_ENABLED=false` 与运行期 Redis 故障降级仅用于本地/演示环境，不替代启动阶段的健康 Redis 要求。
 
 ### 2.3 重置演示数据（仅测试环境）
 
