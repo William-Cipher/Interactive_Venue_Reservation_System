@@ -31,7 +31,8 @@ class OpenApiCoverageTest {
             com.civrs.modules.ext.stats.StatsController.class,
             com.civrs.modules.ext.file.FileController.class,
             com.civrs.modules.ext.infra.HealthController.class,
-            com.civrs.modules.ext.pairing.PairingController.class
+            com.civrs.modules.ext.pairing.PairingController.class,
+            com.civrs.modules.core.waitlist.WaitlistController.class
     );
 
     private static final Set<String> HTTP_METHODS = Set.of("get", "post", "put", "patch", "delete");
@@ -89,7 +90,7 @@ class OpenApiCoverageTest {
             }
         }
 
-        assertEquals(57, expected.size(), "Baseline must contain 57 operations (51 existing + 6 pairing)");
+        assertEquals(60, expected.size(), "Baseline must contain 60 operations (57 existing + 3 waitlist)");
         assertEquals(expected, actual, "Controller mappings and OpenAPI contract differ");
     }
 

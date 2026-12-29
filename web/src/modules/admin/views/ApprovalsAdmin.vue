@@ -34,7 +34,7 @@
   </PageContainer>
 </template>
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { ElMessage, PageContainer, StatusTag, EmptyState, statusMeta } from "@/shared";
 import type { ReservationAdminSummary, ReservationAdminDetail } from "@/shared";
 import { adminApi } from "../api";
@@ -44,7 +44,8 @@ const items = ref<ReservationAdminSummary[]>([]); const status = ref("PENDING");
 const loading = ref(false); const error = ref<string | null>(null);
 const actionDialog = ref(false); const acting = ref(false); const actionMode = ref<"approve" | "reject" | "cancel">("approve"); const targetId = ref(""); const targetVersion = ref(0); const reason = ref("");
 const detailDialog = ref(false); const detail = ref<ReservationAdminDetail | null>(null);
-const actionTitle = { approve: "审核通过", reject: "审核拒绝", cancel: "管理员强制取消" };
+const actionTitles: Record<typeof actionMode.value, string> = { approve: "审核通过", reject: "审核拒绝", cancel: "管理员强制取消" };
+const actionTitle = computed(() => actionTitles[actionMode.value]);
 
 async function load() {
   loading.value = true; error.value = null;

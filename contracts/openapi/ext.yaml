@@ -4,6 +4,132 @@ info:
   version: 1.0.0
   description: 成员 B 提供的扩展业务、签到编排、文件与健康接口
 paths:
+  /waitlists:
+    post:
+      summary: 加入已满时段的候补队列（先到先得，名额释放后自动递补）
+      operationId: joinWaitlist
+      tags:
+      - waitlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./shared.yaml#/components/schemas/WaitlistJoinRequest
+      responses:
+        '200':
+          description: 成功加入候补，返回候补记录与当前顺位
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/WaitlistEntryVO
+                  traceId:
+                    type: string
+        '400':
+          $ref: ./shared.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./shared.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./shared.yaml#/components/responses/Conflict
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+  /waitlists/my:
+    get:
+      summary: 查看我的候补记录（排队中优先返回，包含顺位与递补结果）
+      operationId: listMyWaitlist
+      tags:
+      - waitlist
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: ./shared.yaml#/components/schemas/WaitlistEntryVO
+                  traceId:
+                    type: string
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
+  /waitlists/{id}/cancel:
+    post:
+      summary: 取消本人排队中的候补
+      operationId: cancelWaitlist
+      tags:
+      - waitlist
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: 已取消，返回更新后的候补记录
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - code
+                - message
+                - data
+                - traceId
+                properties:
+                  code:
+                    type: string
+                    example: OK
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    $ref: ./shared.yaml#/components/schemas/WaitlistEntryVO
+                  traceId:
+                    type: string
+        '401':
+          $ref: ./shared.yaml#/components/responses/Unauthorized
+        '404':
+          $ref: ./shared.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./shared.yaml#/components/responses/Conflict
+        '500':
+          $ref: ./shared.yaml#/components/responses/InternalError
   /reviews:
     post:
       summary: 提交场地评价（禁止传 venueId）

@@ -74,7 +74,7 @@ public class VenueService implements VenueAccessFacade {
 
     public PageResult<VenueDtos.VenueSummary> listUser(long page, long pageSize, String keyword, String type, String name, String location) {
         PageRules.check(page, pageSize);
-        if (page == 1 && (pageSize == 9 || pageSize == 10) && keyword == null && type == null && name == null && location == null) {
+        if (page == 1 && (pageSize == 8 || pageSize == 9 || pageSize == 10 || pageSize == 12) && keyword == null && type == null && name == null && location == null) {
             return cache.get(ReadCache.Group.VENUES, String.valueOf(pageSize), new TypeReference<>() {},
                     () -> queryVenues(page, pageSize, null, null, null, null));
         }

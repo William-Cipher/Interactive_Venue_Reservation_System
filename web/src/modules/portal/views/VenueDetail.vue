@@ -27,7 +27,15 @@
                 <div v-if="(s.openPairingCount || 0) > 0" style="margin:-4px 0 8px">
                   <el-tag size="small" type="warning" effect="plain">有 {{ s.openPairingCount }} 个拼场招募可加入</el-tag>
                 </div>
-                <el-button type="primary" style="width:100%" :disabled="s.status !== 'AVAILABLE' || venue.status !== 'OPEN'" @click="openReserve(s)">选择预约</el-button>
+                <div v-if="(s.waitingCount || 0) > 0" style="margin:-4px 0 8px">
+                  <el-tag v-if="s.myWaitlistId" size="small" type="danger" effect="plain">候补排队中 · 第 {{ s.myWaitlistPosition }} 位 / 共 {{ s.waitingCount }} 人</el-tag>
+                  <el-tag v-else size="small" type="info" effect="plain">已有 {{ s.waitingCount }} 人候补</el-tag>
+                </div>
+                <template v-if="s.status === 'FULL' && venue.status === 'OPEN'">
+                  <el-button v-if="s.myWaitlistId" type="warning" plain style="width:100%" :loading="waitlistBusyId === s.myWaitlistId" @click="leaveWaitlist(s)">取消候补</el-button>
+                  <el-button v-else type="warning" plain style="width:100%" @click="openWaitlist(s)">{{ (s.waitingCount || 0) > 0 ? `加入候补 · 已有 ${s.waitingCount} 人排队` : "加入候补" }}</el-button>
+                </template>
+                <el-button v-else type="primary" style="width:100%" :disabled="s.status !== 'AVAILABLE' || venue.status !== 'OPEN'" @click="openReserve(s)">选择预约</el-button>
               </el-card>
             </div>
             <EmptyState v-else description="当日暂无已排期时段，请选择其他日期" />
@@ -108,6 +116,28 @@
       </el-form>
       <template #footer><el-button @click="dialog=false" :disabled="submitting">取消</el-button><el-button type="primary" :loading="submitting" @click="submitReservation">{{ form.pairingEnabled ? "提交预约并发布拼场" : "提交预约" }}</el-button></template>
     </el-dialog>
+
+    <el-dialog v-model="waitlistDialog" :title="waitlistSlot ? `候补 ${waitlistSlot.startTime.slice(0, 5)} - ${waitlistSlot.endTime.slice(0, 5)} 时段` : '加入候补'" width="480px">
+      <el-alert type="info" :closable="false" show-icon title="先到先得，名额释放后按顺位自动递补">
+        <template #default>
+          <span style="font-size:12.5px;line-height:1.5">同一时段单独排队，按加入时间先后递补。名额释放时会自动为顺位靠前、且人数装得下的候补生成一笔待审核预约并发送通知；若当前空位不足你的人数，你会继续保留候补资格。</span>
+        </template>
+      </el-alert>
+      <el-form v-if="waitlistSlot" label-position="top" style="margin-top:14px">
+        <el-form-item label="候补成功后的预约人数" required>
+          <el-input-number v-model="waitlistForm.peopleCount" :min="1" :max="maxWaitlistPeople" />
+          <span class="muted" style="margin-left:10px">当前已有 {{ waitlistSlot.waitingCount || 0 }} 人候补，加入后预计排第 {{ (waitlistSlot.waitingCount || 0) + 1 }} 位</span>
+        </el-form-item>
+        <el-form-item label="候补成功后的使用用途" required>
+          <el-input v-model="waitlistForm.purpose" type="textarea" :rows="2" maxlength="200" show-word-limit placeholder="例如：羽毛球双打练习" />
+        </el-form-item>
+        <p class="muted" style="font-size:12px;margin:0">递补成功后自动生成待审核预约；不再需要时可在“我的预约”或“我的候补”中取消。</p>
+      </el-form>
+      <template #footer>
+        <el-button @click="waitlistDialog = false" :disabled="waitlistSubmitting">取消</el-button>
+        <el-button type="warning" :loading="waitlistSubmitting" @click="submitWaitlist">加入候补</el-button>
+      </template>
+    </el-dialog>
   </PageContainer>
 </template>
 <script setup lang="ts">
@@ -134,6 +164,12 @@ const selectedDate = ref(todayStr());
 const pairings = ref<PairingCardVO[]>([]);
 const pairingFilter = ref<"OPEN" | "ALL">("OPEN");
 const pairingBusyId = ref<string | null>(null);
+const waitlistDialog = ref(false);
+const waitlistSubmitting = ref(false);
+const waitlistSlot = ref<SlotAvailability | null>(null);
+const waitlistBusyId = ref<string | null>(null);
+const waitlistForm = reactive({ peopleCount: 1, purpose: "" });
+const maxWaitlistPeople = computed(() => venue.value ? Math.max(1, Math.min(venue.value.capacity, venue.value.rules.maxPeoplePerBooking)) : 1);
 const filteredPairings = computed(() =>
   pairingFilter.value === "OPEN" ? pairings.value.filter((p) => p.status === "OPEN") : pairings.value
 );
@@ -169,7 +205,16 @@ function disabledDate(d: Date) {
 const dialog = ref(false);
 const submitting = ref(false);
 const selectedSlot = ref<SlotAvailability | null>(null);
-const draftKey = ref(crypto.randomUUID());
+// 手机通过局域网 HTTP 访问时不是安全上下文，crypto.randomUUID 不可用；用 getRandomValues 生成 UUID v4。
+function newDraftKey() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+const draftKey = ref(newDraftKey());
 const form = reactive({
   purpose: "",
   peopleCount: 1,
@@ -183,7 +228,7 @@ const form = reactive({
 // 修改核心选项时换用新幂等键；纯网络重试（不改参数）沿用原键防重复建单
 watch(
   () => [selectedSlot.value?.slotId, form.peopleCount, form.purpose.trim(), form.pairingEnabled, form.currentPeople, form.neededPeople, form.skillLevel, form.description.trim()],
-  () => { draftKey.value = crypto.randomUUID(); }
+  () => { draftKey.value = newDraftKey(); }
 );
 
 function openReserve(s: SlotAvailability) {
@@ -195,7 +240,7 @@ function openReserve(s: SlotAvailability) {
   form.skillLevel = "ANY";
   form.description = "";
   form.pairingEnabled = false;
-  draftKey.value = crypto.randomUUID();
+  draftKey.value = newDraftKey();
   dialog.value = true;
 }
 
@@ -223,7 +268,7 @@ async function submitReservation() {
       if (await confirmAction({ title: "你已有该时段的有效预约", message: "同一时段已有待审核或已通过的预约，是否前往“我的预约”查看？", confirmText: "查看我的预约" })) { dialog.value = false; router.push("/reservations"); }
     }
     else if (e instanceof ApiError && e.code === "SLOT_FULL") { ElMessage.warning("手慢了，该时段余量已变化，已为你刷新"); await loadSlots(); }
-    else if (e instanceof ApiError && (e.code === "SLOT_UNAVAILABLE" || e.code === "IDEMPOTENCY_KEY_REUSED")) { draftKey.value = crypto.randomUUID(); await loadSlots(); ElMessage.error(e.message); }
+    else if (e instanceof ApiError && (e.code === "SLOT_UNAVAILABLE" || e.code === "IDEMPOTENCY_KEY_REUSED")) { draftKey.value = newDraftKey(); await loadSlots(); ElMessage.error(e.message); }
     else if (e instanceof ApiError && e.code === "PAIRING_NUMBERS_INVALID") { ElMessage.error(e.message + "，调整人数后可直接再次提交"); await loadSlots(); }
     else ElMessage.error(e instanceof Error ? e.message : "提交失败，可稍后重试");
   } finally { submitting.value = false; }
@@ -240,6 +285,41 @@ function onQuitPairing(id: string) { runPairingAction(id, () => portalApi.quitPa
 async function onClosePairing(id: string) {
   if (!(await confirmAction({ title: "结束拼场招募？", message: "结束后其他用户将不能再申请加入该拼场。", confirmText: "结束招募" }))) return;
   runPairingAction(id, () => portalApi.closePairing(id), "拼场招募已结束");
+}
+
+function openWaitlist(s: SlotAvailability) {
+  waitlistSlot.value = s;
+  waitlistForm.peopleCount = Math.min(2, maxWaitlistPeople.value);
+  waitlistForm.purpose = "";
+  waitlistDialog.value = true;
+}
+async function submitWaitlist() {
+  if (!waitlistSlot.value) return;
+  if (!waitlistForm.purpose.trim()) { ElMessage.warning("请填写候补成功后的使用用途"); return; }
+  waitlistSubmitting.value = true;
+  try {
+    const created = await portalApi.joinWaitlist({
+      slotId: waitlistSlot.value.slotId, bookingDate: selectedDate.value,
+      peopleCount: waitlistForm.peopleCount, purpose: waitlistForm.purpose.trim()
+    });
+    waitlistDialog.value = false;
+    ElMessage.success(`已加入候补，当前排第 ${created.position} 位`);
+    await loadSlots();
+  } catch (e) {
+    ElMessage.error(e instanceof Error ? e.message : "加入候补失败");
+    await loadSlots();
+  } finally { waitlistSubmitting.value = false; }
+}
+async function leaveWaitlist(s: SlotAvailability) {
+  if (!s.myWaitlistId) return;
+  if (!(await confirmAction({ title: "取消候补？", message: `取消后你在 ${s.startTime.slice(0, 5)}-${s.endTime.slice(0, 5)} 时段的候补顺位将失效。`, confirmText: "取消候补" }))) return;
+  waitlistBusyId.value = s.myWaitlistId;
+  try {
+    await portalApi.cancelWaitlist(s.myWaitlistId);
+    ElMessage.success("已取消候补");
+    await loadSlots();
+  } catch (e) { ElMessage.error(e instanceof Error ? e.message : "取消候补失败"); await loadSlots(); }
+  finally { waitlistBusyId.value = null; }
 }
 onMounted(init);
 </script>

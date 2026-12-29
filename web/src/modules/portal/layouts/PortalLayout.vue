@@ -6,6 +6,7 @@
         <el-menu mode="horizontal" :ellipsis="false" router :default-active="$route.path" class="top-menu">
           <el-menu-item index="/">预约场地</el-menu-item>
           <el-menu-item index="/reservations">我的预约</el-menu-item>
+          <el-menu-item index="/my-waitlists">我的候补</el-menu-item>
           <el-menu-item index="/my-pairings">我的拼场</el-menu-item>
           <el-menu-item index="/notifications">通知与公告</el-menu-item>
         </el-menu>

@@ -1,6 +1,6 @@
 # API 与前后端通信规范
 
-完整 57 个端点的路径、请求体和响应 Schema 以仓库 OpenAPI 契约为准：
+完整 60 个端点的路径、请求体和响应 Schema 以仓库 OpenAPI 契约为准：
 
 - 契约源文件：`contracts/openapi/{openapi,shared,core-user,core-admin,ext}.yaml`
 - 打包产物：`contracts/dist/openapi.yaml`

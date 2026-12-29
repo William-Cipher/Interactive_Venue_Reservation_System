@@ -47,6 +47,8 @@ tags:
     description: system module endpoints for CIVRS
   - name: pairing
     description: pairing module endpoints for CIVRS
+  - name: waitlist
+    description: waitlist (FIFO) module endpoints for CIVRS
 paths:
   /admin/announcements:
     $ref: ./ext.yaml#/paths/~1admin~1announcements
@@ -152,6 +154,12 @@ paths:
     $ref: ./ext.yaml#/paths/~1pairings~1{id}~1quit
   /pairings/{id}/close:
     $ref: ./ext.yaml#/paths/~1pairings~1{id}~1close
+  /waitlists:
+    $ref: ./ext.yaml#/paths/~1waitlists
+  /waitlists/my:
+    $ref: ./ext.yaml#/paths/~1waitlists~1my
+  /waitlists/{id}/cancel:
+    $ref: ./ext.yaml#/paths/~1waitlists~1{id}~1cancel
 components:
   securitySchemes:
     bearerAuth:

@@ -34,7 +34,7 @@ const items = ref<VenueSummary[]>([]);
 const total = ref(0);
 const loading = ref(false);
 const error = ref<string | null>(null);
-const query = reactive({ keyword: "", type: undefined as string | undefined, page: 1, pageSize: 9 });
+const query = reactive({ keyword: "", type: undefined as string | undefined, page: 1, pageSize: 8 });
 
 async function load() {
   loading.value = true; error.value = null;

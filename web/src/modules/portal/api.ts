@@ -2,7 +2,7 @@ import { http } from "@/shared";
 import type {
   AnnouncementVO, MyReviewVO, NotificationVO, Page, PairingCardVO, PairingCreateRequest,
   PublicReviewVO, ReservationCreate, ReservationDetail, ReservationStatus, ReservationSummary,
-  SlotDayView, VenueDetail, VenueSummary
+  SlotDayView, VenueDetail, VenueSummary, WaitlistEntryVO, WaitlistJoinRequest
 } from "@/shared";
 
 export const portalApi = {
@@ -35,6 +35,13 @@ export const portalApi = {
   closePairing: (id: string) =>
     http<PairingCardVO>({ method: "POST", url: `/pairings/${id}/close`, data: {}, skipErrorToast: true }),
   myPairings: () => http<PairingCardVO[]>({ url: "/pairings/my", skipErrorToast: true }),
+
+  // 满员候补（先到先得，名额释放后自动递补）
+  joinWaitlist: (body: WaitlistJoinRequest) =>
+    http<WaitlistEntryVO>({ method: "POST", url: "/waitlists", data: body, skipErrorToast: true }),
+  myWaitlists: () => http<WaitlistEntryVO[]>({ url: "/waitlists/my", skipErrorToast: true }),
+  cancelWaitlist: (id: string) =>
+    http<WaitlistEntryVO>({ method: "POST", url: `/waitlists/${id}/cancel`, data: {}, skipErrorToast: true }),
 
   statuses: (): ReservationStatus[] => ["PENDING", "APPROVED", "CHECKED_IN", "COMPLETED", "REJECTED", "CANCELLED", "EXPIRED"]
 };

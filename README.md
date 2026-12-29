@@ -19,11 +19,11 @@
 
 本地验证包括 11 个单元与契约测试、3 个 MySQL 集成测试、51 个接口的运行期路径比对，以及真实 HTTP 预约、审批、取消、签到和评价。独立 MySQL 8.0.46 测试中，50 人并发抢一个独占时段只有一单成功，抢三个共享名额恰好三单成功。Compose 配置可用 `docker compose config --quiet` 检查。
 
-本仓库新增拼场功能后的本机实测：
+本机实测（新增拼场、满员候补与界面优化后）：
 
-- 后端 `./mvnw clean package` 通过，OpenAPI 契约与全部 Controller 共 **57 个端点**严格一致测试通过。
-- 前端 `npm run typecheck`、`npm run test:unit`（12 个测试通过，含拼场 API 与卡片组件测试）和 `npm run build` 全部通过。
-- Docker Compose 四容器重建启动通过，运行时 Springdoc 与契约 **57 个操作**一致；拼场专项冒烟与 Chrome 拼场 UI 端到端全流程通过。
+- 后端 `mvn test` 通过：22 项测试、0 失败（3 项 MySQL 集成测试按配置跳过）；OpenAPI 契约与全部 Controller 共 **60 个操作**严格一致。
+- 前端 `npm run typecheck`、`npm run test:unit`（16 个测试通过，含拼场、候补 API 测试）和 `npm run build` 全部通过。
+- 运行时 Springdoc 与契约 **60 个操作**一致；候补的 FIFO 递补、整单跳过、累计释放、通知、取消与重新排队均通过接口冒烟和 Chrome 桌面 / 手机视口验证。
 
 ## 1.1 特色功能：场馆共享与临时拼场
 
@@ -33,6 +33,15 @@
 - **选场地即可见**：场地详情页“临时拼场”面板展示当天其他已预约同学发布的拼场卡片（发起人脱敏姓名、时段、当前/招募/已加入/还差人数、技能与描述），时段卡片也显示“拼场招募可加入”角标。
 - **加入、退出与满员保护**：其他登录用户可按人数加入拼场；行锁 + 乐观锁控制并发不超招，满员自动变为 `FULL`，退出后自动恢复 `OPEN` 并释放剩余人数。发起人可手动“结束招募”（`CLOSED`），重复加入/自加/越权结束均被拦截。
 - **与预约生命周期联动**：原预约被取消、审核拒绝或过期时，拼场自动变为 `CANCELLED` 并立即从场地拼场面板隐藏；用户也可在“我的拼场”页为已有预约补发拼场或集中管理。
+
+## 1.2 特色功能：满员候补（先到先得）
+
+时段满员后，登录用户可在场地详情页选择“加入候补”，填写递补成功时希望预约的人数和用途；每个时段独立排队，页面展示当前候补人数与自己的顺位。
+
+- **公平规则**：按服务端记录的加入时间（`created_at, id`）先到先得。释放几个名额就依次递补几人；队首申请的人数超过当前空位时，先顺延给后面人数装得下的候补，队首的候补资格继续保留，等名额累计足够再递补。
+- **自动递补**：预约用户取消、管理员驳回 / 强制取消、超时未审核或未签到过期时，系统在同一事务里锁定时段与队列，按顺位自动生成一笔 `PENDING` 预约（沿用候补时填写的用途和人数），并发送 `WAITLIST_PROMOTED` 站内通知。递补生成的预约遵循普通预约的审核、取消和过期规则。
+- **并发与状态**：候补加入、取消、递补都按时段行锁串行化；同一用户同一时段只有一条候补记录，同一时段重复加入会返回 `WAITLIST_ALREADY_JOINED`。已满员或取消后的记录可重新排队（更新时间排在队尾）；时段开始后未递补的 `WAITING` 记录自动转为 `EXPIRED`。
+- **接口与页面**：`POST /waitlists`、`GET /waitlists/my`、`POST /waitlists/{id}/cancel`；`GET /venues/{id}/slots` 返回 `waitingCount / myWaitlistId / myWaitlistPosition`。用户端新增“我的候补”页面（排队中 / 已递补 / 已取消 / 已过期），并在满员时段卡片上直接显示候补人数、顺位与取消按钮。
 
 ## 2. 四人分工与代码边界
 
@@ -65,8 +74,8 @@ civrs/
 │   ├── pom.xml                  # Spring Boot 3.5.16 / Java 17 release
 │   └── src/
 │       ├── main/java/com/civrs/ # common / security / modules.core / modules.ext
-│       ├── main/resources/      # application.yml + db/migration/V1~V5
-│       └── test/java/           # 规则（含拼场规则）、JWT、通用协议、57 端点契约覆盖测试
+│       ├── main/resources/      # application.yml + db/migration/V1~V6
+│       └── test/java/           # 规则（含拼场、候补规则）、JWT、通用协议、60 端点契约覆盖测试
 ├── web/
 │   ├── Dockerfile               # Node22 构建 + Nginx1.27 运行镜像
 │   ├── nginx.conf               # SPA 回退与 /api/ 反向代理（proxy_pass 不带尾斜杠）
@@ -80,7 +89,7 @@ civrs/
 │   ├── smoke-test.mjs           # 纯 HTTP 业务冒烟（并发/幂等/审核/通知/签到/RBAC/统计）
 │   ├── smoke-review.mjs         # 完成态后的评价闭环与防重冒烟
 │   ├── smoke-pairing.mjs        # 临时拼场专项冒烟（发起/可见/并发加入/退出/联动取消/事务回滚）
-│   └── check-runtime-openapi.mjs# 运行中的 Springdoc 与打包 OpenAPI 57 端点对比
+│   └── check-runtime-openapi.mjs# 运行中的 Springdoc 与打包 OpenAPI 60 端点对比
 ├── deploy/backup.sh             # MySQL 备份脚本（使用容器内环境变量，不在命令行暴露密码）
 ├── docs/
 │   ├── architecture.md / api-conventions.md / deployment.md
@@ -172,7 +181,7 @@ docker compose down -v       # 危险：同时删除数据库与上传文件卷�
 - `shared.yaml`：公共 Schema、错误响应组件与 `bearerAuth` 安全方案（A 提案、四人评审）。
 - `core-user.yaml`：A→C 的 10 个用户核心接口。
 - `core-admin.yaml`：A→D 的 20 个管理核心接口。
-- `ext.yaml`：B 提供的 27 个扩展/管理/公共运维接口（含 6 个临时拼场接口，合计 **57 个操作**）。
+- `ext.yaml`：扩展/管理/公共运维共 30 个操作（含 6 个临时拼场接口、3 个满员候补接口），全项目合计 **60 个操作**。
 
 修改契约后执行：
 
@@ -182,7 +191,7 @@ npm ci
 npm run contract:generate   # 打包到 contracts/dist/openapi.yaml，并生成 web/src/shared/api/schema.d.ts
 npx redocly lint ../contracts/openapi/openapi.yaml
 cd ../backend
-./mvnw test                 # OpenApiCoverageTest 会检查 Controller 映射与 OpenAPI 57 个端点完全一致
+./mvnw test                 # OpenApiCoverageTest 会检查 Controller 映射与 OpenAPI 60 个端点完全一致
 ```
 
 生成的 `contracts/dist/openapi.yaml` 与 `schema.d.ts` **必须一起提交**。CI 会重新生成并检查 `git diff` 为空，防止改了 YAML 忘提交生成物。

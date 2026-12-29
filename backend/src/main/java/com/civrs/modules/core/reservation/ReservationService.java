@@ -100,6 +100,46 @@ public class ReservationService implements ReservationQueryFacade, ReservationCo
         }
     }
 
+    /**
+     * 候补递补专用：复用与普通预约相同的占名额、状态机和幂等规则，但允许内部生成非 UUID 的确定性幂等键。
+     * 调用方（WaitlistService）已经按 venue -> slot 的顺序持有时段行锁；这里再次加锁可重入并保证单独调用也安全。
+     */
+    @Transactional(noRollbackFor = BizException.class)
+    public ReservationSnapshot promoteFromWaitlist(long userId, long slotId, int peopleCount, String purpose, String idempotencyKey) {
+        Reservation existed = findByKey(userId, idempotencyKey);
+        if (existed != null) return toSnapshot(existed, userMapper.selectById(userId), venueCapacity(existed.getVenueId()));
+        if (!"ACTIVE".equals(userMapper.statusForBooking(userId))) {
+            throw BizException.forbidden("ACCOUNT_DISABLED", "账号已被禁用");
+        }
+        TimeSlot slot = slotMapper.selectForUpdate(slotId);
+        if (slot == null) throw BizException.notFound("RESOURCE_NOT_FOUND", "时段不存在");
+        Venue v = venueMapper.findForBooking(slot.getVenueId());
+        if (v == null) throw BizException.notFound("RESOURCE_NOT_FOUND", "场地不存在");
+        LocalDateTime now = TimeUtil.now();
+        long dup = reservationMapper.selectCount(new LambdaQueryWrapper<Reservation>().eq(Reservation::getUserId, userId)
+                .eq(Reservation::getSlotId, slotId).eq(Reservation::getBookingDate, slot.getBookingDate())
+                .in(Reservation::getStatus, List.of("PENDING", "APPROVED", "CHECKED_IN")));
+        if (dup > 0) throw BizException.conflict("WAITLIST_ALREADY_BOOKED", "你已有该时段的有效预约，候补自动失效");
+        int maxRule = Math.min(v.getMaxPeoplePerBooking(), v.getCapacity());
+        if (peopleCount > maxRule) throw BizException.conflict("WAITLIST_INVALID_PEOPLE", "候补人数超过场地单次预约上限");
+        BookingRules.assertBookable(v.getStatus(), slot.getStatus(), slot.getBookingDate(), slot.getStartTime(),
+                slot.remaining(), peopleCount, v.getMaxAdvanceDays(), now);
+        if (slotMapper.reserve(slotId, slot.getVenueId(), slot.getBookingDate(), peopleCount) != 1) {
+            throw BizException.conflict("SLOT_UNAVAILABLE", "时段当前不可预约");
+        }
+        String cleanPurpose = purpose.trim();
+        Reservation r = new Reservation();
+        r.setUserId(userId); r.setVenueId(slot.getVenueId()); r.setSlotId(slotId); r.setBookingDate(slot.getBookingDate());
+        r.setStartTime(slot.getStartTime()); r.setEndTime(slot.getEndTime()); r.setVenueName(v.getName()); r.setVenueLocation(v.getLocation());
+        r.setExclusiveBooking(slot.getExclusiveBooking()); r.setPeopleCount(peopleCount); r.setPurpose(cleanPurpose); r.setStatus("PENDING");
+        r.setIdempotencyKey(idempotencyKey);
+        r.setRequestHash(HashUtil.sha256("waitlist|" + idempotencyKey + "|" + userId + "|" + slotId + "|" + peopleCount + "|" + cleanPurpose));
+        r.setVersion(0); r.setCreatedAt(now); r.setUpdatedAt(now);
+        reservationMapper.insert(r);
+        writeLog(r.getId(), null, "PENDING", userId, "候补自动递补生成预约", now);
+        return toSnapshot(r, userMapper.selectById(userId), v.getCapacity());
+    }
+
     private ReservationDtos.ReservationDetail doCreate(long userId, String idemKey, ReservationDtos.ReservationCreate req, String cleanPurpose, String hash) {
         long venueId = Ids.parse(req.venueId(), "venueId");
         long slotId = Ids.parse(req.slotId(), "slotId");

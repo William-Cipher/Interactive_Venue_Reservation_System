@@ -893,6 +893,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/waitlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 加入已满时段的候补队列（先到先得，名额释放后自动递补） */
+        post: operations["joinWaitlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/waitlists/my": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查看我的候补记录（排队中优先返回，包含顺位与递补结果） */
+        get: operations["listMyWaitlist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/waitlists/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 取消本人排队中的候补 */
+        post: operations["cancelWaitlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1514,6 +1565,23 @@ export interface components {
              * @example 1
              */
             openPairingCount?: number;
+            /**
+             * Format: int32
+             * @description 该时段当前候补队列中等待中的人数
+             * @example 3
+             */
+            waitingCount?: number;
+            /**
+             * @description 当前登录用户在该时段的候补记录 ID（仅 WAITING 时返回）
+             * @example 12
+             */
+            myWaitlistId?: string | null;
+            /**
+             * Format: int32
+             * @description 当前登录用户在该时段候补队列中的顺位（从 1 开始）
+             * @example 2
+             */
+            myWaitlistPosition?: number | null;
         };
         SlotDayView: {
             date: string;
@@ -1607,6 +1675,76 @@ export interface components {
              * @example 1
              */
             peopleCount: number;
+        };
+        WaitlistJoinRequest: {
+            /** @description 已满的时段 ID */
+            slotId: string;
+            /**
+             * Format: date
+             * @description 时段日期，必须与该时段一致
+             */
+            bookingDate: string;
+            /**
+             * Format: int32
+             * @description 递补成功时希望预约的人数
+             * @example 2
+             */
+            peopleCount: number;
+            /**
+             * @description 递补成功时自动生成预约的使用用途
+             * @example 羽毛球双打练习
+             */
+            purpose: string;
+        };
+        /** @description 候补记录；队列按加入时间先到先得，递补时自动生成一笔待审核预约 */
+        WaitlistEntryVO: {
+            id: string;
+            venueId: string;
+            venueName: string;
+            venueLocation: string;
+            slotId: string;
+            /** Format: date */
+            bookingDate: string;
+            /** @example 19:00:00 */
+            startTime: string;
+            /** @example 21:00:00 */
+            endTime: string;
+            /**
+             * Format: int32
+             * @description 申请递补时希望预约的人数
+             * @example 2
+             */
+            peopleCount: number;
+            /** @description 递补成功时自动生成预约的使用用途 */
+            purpose: string;
+            /**
+             * @description WAITING 排队中 / PROMOTED 已递补生成预约 / CANCELLED 已取消或自动跳过 / EXPIRED 时段已开始
+             * @enum {string}
+             */
+            status: "WAITING" | "PROMOTED" | "CANCELLED" | "EXPIRED";
+            /**
+             * Format: int32
+             * @description 仅 WAITING 时返回的顺位（从 1 开始）
+             * @example 2
+             */
+            position?: number | null;
+            /**
+             * Format: int32
+             * @description 该时段当前排队中的人数
+             * @example 4
+             */
+            waitingCount: number;
+            /**
+             * @description 递补成功后生成的预约 ID
+             * @example 15
+             */
+            promotedReservationId?: string | null;
+            /** @description 取消或被系统跳过的原因 */
+            statusReason?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
     };
     responses: {
@@ -3763,6 +3901,105 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    joinWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitlistJoinRequest"];
+            };
+        };
+        responses: {
+            /** @description 成功加入候补，返回候补记录与当前顺位 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        /** @example success */
+                        message: string;
+                        data: components["schemas"]["WaitlistEntryVO"];
+                        traceId: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listMyWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        /** @example success */
+                        message: string;
+                        data: components["schemas"]["WaitlistEntryVO"][];
+                        traceId: string;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    cancelWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已取消，返回更新后的候补记录 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example OK */
+                        code: string;
+                        /** @example success */
+                        message: string;
+                        data: components["schemas"]["WaitlistEntryVO"];
+                        traceId: string;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
         };
     };

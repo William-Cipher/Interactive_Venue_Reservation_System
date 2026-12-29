@@ -48,6 +48,11 @@ public class NotificationEventListener {
         safe(() -> notificationService.createFromEvent(e.meta().eventId().toString(), "CHECKIN_SUCCESS", e.userId(),
                 "签到成功", describe(e.reservationId(), "你已完成场地签到，请遵守场地使用规范。"), String.valueOf(e.reservationId())));
     }
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onWaitlistPromoted(WaitlistPromotedEvent e) {
+        safe(() -> notificationService.createFromEvent(e.meta().eventId().toString(), "WAITLIST_PROMOTED", e.userId(),
+                "候补递补成功", describe(e.reservationId(), "你候补的时段已有名额，系统已自动为你生成一笔待审核预约，请到「我的预约」查看。"), String.valueOf(e.reservationId())));
+    }
 
     private String describe(Long reservationId, String tail) {
         return reservationQuery.findSnapshot(reservationId).map(s -> "【" + s.venueName() + "】日期 " + TimeUtil.date(s.bookingDate())

@@ -33,9 +33,13 @@ public final class VenueDtos {
     public record ManagersPut(@NotNull List<String> managerIds, @NotNull Integer version) {}
     public record ManagersView(String venueId, List<String> managerIds, Integer version) {}
 
-    public record SlotAvailability(String slotId, String startTime, String endTime, Integer capacity, Integer remaining, Integer maxBookablePeople, String status, boolean exclusive, Integer openPairingCount) {
+    public record SlotAvailability(String slotId, String startTime, String endTime, Integer capacity, Integer remaining, Integer maxBookablePeople, String status, boolean exclusive, Integer openPairingCount,
+                                   Integer waitingCount, String myWaitlistId, Integer myWaitlistPosition) {
+        public SlotAvailability(String slotId, String startTime, String endTime, Integer capacity, Integer remaining, Integer maxBookablePeople, String status, boolean exclusive, Integer openPairingCount) {
+            this(slotId, startTime, endTime, capacity, remaining, maxBookablePeople, status, exclusive, openPairingCount, 0, null, null);
+        }
         public SlotAvailability(String slotId, String startTime, String endTime, Integer capacity, Integer remaining, Integer maxBookablePeople, String status, boolean exclusive) {
-            this(slotId, startTime, endTime, capacity, remaining, maxBookablePeople, status, exclusive, 0);
+            this(slotId, startTime, endTime, capacity, remaining, maxBookablePeople, status, exclusive, 0, 0, null, null);
         }
     }
     public record SlotDayView(String date, String serverTime, List<SlotAvailability> items) {}

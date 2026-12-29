@@ -5,6 +5,7 @@ import com.civrs.modules.core.venue.VenueDtos;
 
 import com.civrs.common.api.ApiResponse;
 import com.civrs.modules.core.slot.TimeSlotService;
+import com.civrs.security.SecurityUtils;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
@@ -31,6 +32,6 @@ public class VenueController {
     @GetMapping("/venues/{id}/slots")
     public ApiResponse<VenueDtos.SlotDayView> slots(@PathVariable long id,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return ApiResponse.ok(slotService.userDay(id, date));
+        return ApiResponse.ok(slotService.userDay(id, date, SecurityUtils.optionalUserId()));
     }
 }

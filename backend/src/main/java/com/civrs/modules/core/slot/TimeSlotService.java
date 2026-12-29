@@ -11,6 +11,7 @@ import com.civrs.modules.core.reservation.ReservationMapper;
 import com.civrs.modules.core.venue.Venue;
 import com.civrs.modules.core.venue.VenueDtos;
 import com.civrs.modules.core.venue.VenueMapper;
+import com.civrs.modules.core.waitlist.WaitlistService;
 import com.civrs.modules.ext.api.PairingQueryFacade;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -30,14 +31,20 @@ public class TimeSlotService {
     private final ReservationMapper reservationMapper;
     private final VenueAccessFacade venueAccess;
     private final ObjectProvider<PairingQueryFacade> pairingFacadeProvider;
+    private final ObjectProvider<WaitlistService> waitlistServiceProvider;
 
     public TimeSlotService(VenueMapper venueMapper, TimeSlotMapper slotMapper, ReservationMapper reservationMapper, VenueAccessFacade venueAccess,
-                           ObjectProvider<PairingQueryFacade> pairingFacadeProvider) {
+                           ObjectProvider<PairingQueryFacade> pairingFacadeProvider, ObjectProvider<WaitlistService> waitlistServiceProvider) {
         this.venueMapper = venueMapper; this.slotMapper = slotMapper; this.reservationMapper = reservationMapper; this.venueAccess = venueAccess;
         this.pairingFacadeProvider = pairingFacadeProvider;
+        this.waitlistServiceProvider = waitlistServiceProvider;
     }
 
     public VenueDtos.SlotDayView userDay(long venueId, LocalDate date) {
+        return userDay(venueId, date, null);
+    }
+
+    public VenueDtos.SlotDayView userDay(long venueId, LocalDate date, Long viewerId) {
         Venue v = mustVenue(venueId);
         List<TimeSlot> slots = slotMapper.selectList(new LambdaQueryWrapper<TimeSlot>().eq(TimeSlot::getVenueId, venueId).eq(TimeSlot::getBookingDate, date).orderByAsc(TimeSlot::getStartTime));
         LocalDateTime now = TimeUtil.now();
@@ -45,7 +52,21 @@ public class TimeSlotService {
         PairingQueryFacade pairingFacade = pairingFacadeProvider.getIfAvailable();
         if (pairingFacade != null) pairingCounts = pairingFacade.countOpenBySlotIds(slots.stream().map(TimeSlot::getId).toList());
         Map<Long, Long> countsRef = pairingCounts;
-        List<VenueDtos.SlotAvailability> items = slots.stream().map(s -> toAvailability(v, s, now, countsRef.getOrDefault(s.getId(), 0L).intValue())).toList();
+        List<Long> slotIds = slots.stream().map(TimeSlot::getId).toList();
+        Map<Long, Integer> waitingCounts = Map.of();
+        Map<Long, WaitlistService.MyWaiting> myWaiting = Map.of();
+        WaitlistService waitlistService = waitlistServiceProvider.getIfAvailable();
+        if (waitlistService != null && !slotIds.isEmpty()) {
+            waitingCounts = waitlistService.countWaitingBySlotIds(slotIds);
+            if (viewerId != null) myWaiting = waitlistService.myWaiting(viewerId, slotIds);
+        }
+        Map<Long, Integer> waitingRef = waitingCounts;
+        Map<Long, WaitlistService.MyWaiting> mineRef = myWaiting;
+        List<VenueDtos.SlotAvailability> items = slots.stream().map(s -> {
+            WaitlistService.MyWaiting mine = mineRef.get(s.getId());
+            return toAvailability(v, s, now, countsRef.getOrDefault(s.getId(), 0L).intValue(),
+                    waitingRef.getOrDefault(s.getId(), 0), mine == null ? null : mine.id(), mine == null ? null : mine.position());
+        }).toList();
         return new VenueDtos.SlotDayView(TimeUtil.date(date), TimeUtil.nowIso(), items);
     }
 
@@ -148,11 +169,13 @@ public class TimeSlotService {
         return slot;
     }
 
-    private VenueDtos.SlotAvailability toAvailability(Venue v, TimeSlot s, LocalDateTime now, int openPairingCount) {
+    private VenueDtos.SlotAvailability toAvailability(Venue v, TimeSlot s, LocalDateTime now, int openPairingCount,
+                                                      int waitingCount, String myWaitlistId, Integer myWaitlistPosition) {
         int remaining = s.remaining();
         String status = BookingRules.slotDisplayStatus(v.getStatus(), s.getStatus(), s.getBookingDate(), s.getStartTime(), remaining, now, v.getMaxAdvanceDays());
         int maxBook = Math.max(0, Math.min(Math.min(remaining, v.getMaxPeoplePerBooking()), v.getCapacity()));
-        return new VenueDtos.SlotAvailability(String.valueOf(s.getId()), TimeUtil.time(s.getStartTime()), TimeUtil.time(s.getEndTime()), s.getCapacity(), remaining, maxBook, status, s.getExclusiveBooking(), openPairingCount);
+        return new VenueDtos.SlotAvailability(String.valueOf(s.getId()), TimeUtil.time(s.getStartTime()), TimeUtil.time(s.getEndTime()), s.getCapacity(), remaining, maxBook, status, s.getExclusiveBooking(), openPairingCount,
+                waitingCount, myWaitlistId, myWaitlistPosition);
     }
     private VenueDtos.SlotAdminVO toAdmin(TimeSlot s) {
         return new VenueDtos.SlotAdminVO(String.valueOf(s.getId()), String.valueOf(s.getVenueId()), TimeUtil.date(s.getBookingDate()),

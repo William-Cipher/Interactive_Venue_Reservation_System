@@ -527,6 +527,23 @@ components:
           description: 该时段当前招募中的拼场帖子数
           minimum: 0
           example: 1
+        waitingCount:
+          type: integer
+          format: int32
+          description: 该时段当前候补队列中等待中的人数
+          minimum: 0
+          example: 3
+        myWaitlistId:
+          type: string
+          nullable: true
+          description: 当前登录用户在该时段的候补记录 ID（仅 WAITING 时返回）
+          example: '12'
+        myWaitlistPosition:
+          type: integer
+          format: int32
+          nullable: true
+          description: 当前登录用户在该时段候补队列中的顺位（从 1 开始）
+          example: 2
     SlotDayView:
       type: object
       required:
@@ -1800,6 +1817,117 @@ components:
           type: integer
           format: int32
         createdAt:
+          type: string
+          format: date-time
+    WaitlistJoinRequest:
+      type: object
+      required:
+      - slotId
+      - bookingDate
+      - peopleCount
+      - purpose
+      properties:
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+          description: 已满的时段 ID
+        bookingDate:
+          type: string
+          format: date
+          description: 时段日期，必须与该时段一致
+        peopleCount:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 200
+          description: 递补成功时希望预约的人数
+          example: 2
+        purpose:
+          type: string
+          maxLength: 200
+          description: 递补成功时自动生成预约的使用用途
+          example: 羽毛球双打练习
+    WaitlistEntryVO:
+      type: object
+      description: 候补记录；队列按加入时间先到先得，递补时自动生成一笔待审核预约
+      required:
+      - id
+      - venueId
+      - venueName
+      - venueLocation
+      - slotId
+      - bookingDate
+      - startTime
+      - endTime
+      - peopleCount
+      - purpose
+      - status
+      - waitingCount
+      - createdAt
+      - updatedAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueId:
+          type: string
+          pattern: ^[1-9]\d*$
+        venueName:
+          type: string
+        venueLocation:
+          type: string
+        slotId:
+          type: string
+          pattern: ^[1-9]\d*$
+        bookingDate:
+          type: string
+          format: date
+        startTime:
+          type: string
+          example: '19:00:00'
+        endTime:
+          type: string
+          example: '21:00:00'
+        peopleCount:
+          type: integer
+          format: int32
+          description: 申请递补时希望预约的人数
+          example: 2
+        purpose:
+          type: string
+          description: 递补成功时自动生成预约的使用用途
+        status:
+          type: string
+          enum:
+          - WAITING
+          - PROMOTED
+          - CANCELLED
+          - EXPIRED
+          description: WAITING 排队中 / PROMOTED 已递补生成预约 / CANCELLED 已取消或自动跳过 / EXPIRED 时段已开始
+        position:
+          type: integer
+          format: int32
+          nullable: true
+          description: 仅 WAITING 时返回的顺位（从 1 开始）
+          example: 2
+        waitingCount:
+          type: integer
+          format: int32
+          description: 该时段当前排队中的人数
+          example: 4
+        promotedReservationId:
+          type: string
+          nullable: true
+          description: 递补成功后生成的预约 ID
+          example: '15'
+        statusReason:
+          type: string
+          nullable: true
+          description: 取消或被系统跳过的原因
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
           type: string
           format: date-time
   responses:

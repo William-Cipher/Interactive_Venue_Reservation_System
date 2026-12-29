@@ -43,3 +43,6 @@ export type PairingJoinRequest = components["schemas"]["PairingJoinRequest"];
 export type PairingCardVO = components["schemas"]["PairingCardVO"];
 export type PairingSkillLevel = PairingInput["skillLevel"];
 export type PairingStatus = PairingCardVO["status"];
+export type WaitlistEntryVO = components["schemas"]["WaitlistEntryVO"];
+export type WaitlistJoinRequest = components["schemas"]["WaitlistJoinRequest"];
+export type WaitlistStatus = WaitlistEntryVO["status"];

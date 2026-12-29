@@ -17,5 +17,10 @@ public final class SecurityUtils {
     }
     public static long userId() { return principal().getId(); }
     public static boolean hasRole(String role) { return principal().getRoles().contains(role); }
+    /** 公开端点可选地带登录态：没有有效登录用户时返回 null。 */
+    public static Long optionalUserId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof LoginUser u) return u.getId();
+        return null;
+    }
 }
-
